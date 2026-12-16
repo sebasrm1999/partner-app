@@ -1,5 +1,7 @@
 # Partner App
 
+[![CI](https://github.com/sebasrm1999/partner-app/actions/workflows/ci.yml/badge.svg)](https://github.com/sebasrm1999/partner-app/actions/workflows/ci.yml)
+
 App para parejas: presupuestos, calendario compartido, lista de compras, ubicación de la pareja, viajes, vault de documentos, TODOs, menú semanal y widgets.
 
 ## Stack
