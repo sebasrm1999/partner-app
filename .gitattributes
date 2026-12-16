@@ -1,0 +1,6 @@
+# Keep LF line endings (what Prettier expects), also on Windows checkouts.
+* text=auto eol=lf
+
+*.png binary
+*.jpg binary
+*.ttf binary

@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "partner-app",
+    "name": "Partner App",
     "slug": "partner-app",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -31,6 +31,29 @@
           "backgroundColor": "#208AEF",
           "image": "./assets/images/splash-icon.png",
           "imageWidth": 76
+        }
+      ],
+      "expo-secure-store",
+      "@config-plugins/react-native-webrtc",
+      [
+        "expo-location",
+        {
+          "locationAlwaysAndWhenInUsePermission": "Partner App comparte tu ubicación con tu pareja.",
+          "isAndroidBackgroundLocationEnabled": true
+        }
+      ],
+      "expo-notifications",
+      [
+        "expo-local-authentication",
+        {
+          "faceIDPermission": "Usa Face ID para abrir el vault de documentos."
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Partner App usa tus fotos para compartirlas con tu pareja.",
+          "cameraPermission": "Partner App usa la cámara para tomar fotos y compartirlas."
         }
       ]
     ],

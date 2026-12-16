@@ -1,56 +1,36 @@
-# Welcome to your Expo app 👋
+# Partner App
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+App para parejas: presupuestos, calendario compartido, lista de compras, ubicación de la pareja, viajes, vault de documentos, TODOs, menú semanal y widgets.
 
-## Get started
+## Stack
 
-1. Install dependencies
+- Expo SDK 58 + Expo Router (TypeScript), React Native 0.88
+- Firebase (Auth, Firestore, Storage) con el SDK de JS
+- TanStack Query (datos del servidor), Zustand (estado local), React Hook Form + Zod (formularios)
+- expo-location, expo-battery, expo-network, expo-task-manager (módulo GPS)
+- expo-secure-store, expo-local-authentication, expo-document-picker (vault)
+- react-native-calendars, date-fns, react-native-maps, @shopify/react-native-skia (dibujos)
+- react-native-webrtc (llamadas y tiempo real)
+- Jest (jest-expo) + React Testing Library, ESLint + Prettier
 
-   ```bash
-   npm install
-   ```
-
-2. Start the app
-
-   ```bash
-   npx expo start
-   ```
-
-In the output, you'll find options to open the app in a
-
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
-
-You can start developing by editing the files inside the **src/app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
-
-## Get a fresh project
-
-When you're ready, run:
+## Inicio
 
 ```bash
-npm run reset-project
+npm install
+cp .env.example .env.local   # llena los valores de Firebase
+npx expo run:android         # development build (WebRTC, Skia y Maps requieren código nativo; no corren en Expo Go)
 ```
 
-This command will move the starter code to the **example** directory and create a blank **src/app** directory where you can start developing.
+## Scripts
 
-### Other setup steps
+| Script                            | Qué hace    |
+| --------------------------------- | ----------- |
+| `npm start`                       | Dev server  |
+| `npm test` / `npm run test:watch` | Tests (TDD) |
+| `npm run typecheck`               | TypeScript  |
+| `npm run lint`                    | ESLint      |
+| `npm run format`                  | Prettier    |
 
-- To set up ESLint for linting, run `npx expo lint`, or follow our guide on ["Using ESLint and Prettier"](https://docs.expo.dev/guides/using-eslint/)
-- If you'd like to set up unit testing, follow our guide on ["Unit Testing with Jest"](https://docs.expo.dev/develop/unit-testing/)
-- Learn more about the TypeScript setup in this template in our guide on ["Using TypeScript"](https://docs.expo.dev/guides/typescript/)
+## Arquitectura
 
-## Learn more
-
-To learn more about developing your project with Expo, look at the following resources:
-
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
-
-## Join the community
-
-Join our community of developers creating universal apps.
-
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+Por feature con capas ligeras (domain, data, hooks, components). Detalles y reglas en [ARCHITECTURE.md](ARCHITECTURE.md).
