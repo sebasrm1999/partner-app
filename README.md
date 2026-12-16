@@ -7,6 +7,7 @@ App para parejas: presupuestos, calendario compartido, lista de compras, ubicaci
 ## Stack
 
 - Expo SDK 58 + Expo Router (TypeScript), React Native 0.88
+- NativeWind v4 (Tailwind CSS) con paleta pastel para modo claro y oscuro
 - Firebase (Auth, Firestore, Storage) con el SDK de JS
 - TanStack Query (datos del servidor), Zustand (estado local), React Hook Form + Zod (formularios)
 - expo-location, expo-battery, expo-network, expo-task-manager (módulo GPS)
