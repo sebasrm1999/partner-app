@@ -1,11 +1,13 @@
 import '@/global.css';
 
+import { useFonts } from 'expo-font';
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { useColorScheme } from 'react-native';
 
 import { useSession } from '@/features/auth';
 import { AppProviders } from '@/providers/app-providers';
+import { appFonts } from '@/shared/theme/fonts';
 import { AnimatedSplashOverlay } from '@/shared/ui/animated-icon';
 import { PaletteProvider } from '@/shared/ui/palette-provider';
 
@@ -36,6 +38,12 @@ function RootNavigator() {
 
 export default function RootLayout() {
   const colorScheme = useColorScheme();
+  const [fontsLoaded, fontError] = useFonts(appFonts);
+
+  // If the font fails to load, go on with the system one instead of blocking the app.
+  if (!fontsLoaded && !fontError) {
+    return null;
+  }
   return (
     <AppProviders>
       <PaletteProvider>

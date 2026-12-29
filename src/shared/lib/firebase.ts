@@ -25,6 +25,10 @@ export const getFirebaseStorage = (): FirebaseStorage => getStorage(getFirebaseA
 /** Auth that keeps the session on the device. By default, React Native forgets it on close. */
 export function getFirebaseAuth(): Auth {
   const app = getFirebaseApp();
+  // The browser build keeps the session by itself and has no React Native persistence.
+  if (process.env.EXPO_OS === 'web') {
+    return getAuth(app);
+  }
   try {
     return initializeAuth(app, { persistence: getReactNativePersistence(AsyncStorage) });
   } catch (error) {

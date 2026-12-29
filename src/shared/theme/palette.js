@@ -16,6 +16,7 @@ const palette = {
     warning: '253 204 160', // peach
     danger: '239 138 138',
     'on-primary': '51 44 58', // text on pastel fills
+    border: '147 136 156', // outline of fields and checkboxes
   },
   dark: {
     background: '30 27 36',
@@ -30,6 +31,7 @@ const palette = {
     warning: '232 183 140',
     danger: '230 122 122',
     'on-primary': '30 27 36',
+    border: '133 122 147',
   },
 };
 

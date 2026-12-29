@@ -20,6 +20,16 @@ module.exports = {
     extend: {
       colors,
       borderRadius: { card: '20px' },
+      // Loaded in src/app/_layout.tsx (see src/shared/theme/fonts.ts).
+      fontFamily: { sans: ['Figtree'] },
+      // Type scale of the design: [size, line height].
+      fontSize: {
+        title: ['32px', { lineHeight: '38px', letterSpacing: '-0.6px' }],
+        heading: ['22px', { lineHeight: '28px' }],
+        body: ['17px', { lineHeight: '24px' }],
+        label: ['15px', { lineHeight: '20px' }],
+        caption: ['13px', { lineHeight: '18px' }],
+      },
     },
   },
   plugins: [

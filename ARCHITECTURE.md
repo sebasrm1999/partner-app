@@ -117,8 +117,10 @@ ESLint hace cumplir estas convenciones (`npm run lint`):
 Estilos con [NativeWind v4](https://www.nativewind.dev) (Tailwind CSS 3): `className="bg-surface p-4 rounded-card"`.
 
 - **Paleta pastel:** `src/shared/theme/palette.js` es la única fuente de colores, con modo claro y oscuro. La leen `tailwind.config.js` y TypeScript.
-- **Tokens semánticos:** usa `bg-background`, `bg-surface`, `text-text`, `text-text-muted`, `bg-primary`, `text-primary-strong`, `bg-secondary`, `bg-accent`, `bg-warning`, `bg-danger` y `text-on-primary`. Nunca pongas colores fijos (`bg-pink-200`, `#F2A7BB`).
+- **Tokens semánticos:** usa `bg-background`, `bg-surface`, `text-text`, `text-text-muted`, `bg-primary`, `text-primary-strong`, `bg-secondary`, `bg-accent`, `bg-warning`, `bg-danger`, `text-on-primary` y `border-border` (contorno de campos y casillas). Nunca pongas colores fijos (`bg-pink-200`, `#F2A7BB`).
+- **Diseño:** las pantallas aprobadas están en la tarjeta PAC-6 de Notion. Tipografía Figtree, cargada en `src/app/_layout.tsx`.
+- **Componentes base** (`src/shared/ui/`): `AppText` (variantes `title`, `heading`, `body`, `label`, `caption`), `Button`, `Card`, `TextField` y `CoupleMark`. Úsalos antes de estilizar un `Text`, `Pressable` o `TextInput` a mano. `ThemedText` y `ThemedView` vienen de la plantilla de Expo y se van con sus pantallas.
 - **Modo oscuro:** `PaletteProvider` (en el layout raíz) cambia las variables `--color-*` según el modo del sistema. No hace falta escribir `dark:` en cada clase.
-- **Accesibilidad:** `palette.test.ts` exige contraste WCAG AA (4.5:1) en los pares de texto. Si cambias un color y baja el contraste, el test falla.
+- **Accesibilidad:** `palette.test.ts` exige contraste WCAG AA: 4.5:1 en los pares de texto y 3:1 en los contornos. Si cambias un color y baja el contraste, el test falla.
 - **APIs sin `className`** (barras de navegación, tabs nativas): usa `Colors` de `shared/theme/theme.ts`, que también sale de la paleta.
 - Tras cambiar `tailwind.config.js` o la paleta, arranca con `npx expo start --clear`.
