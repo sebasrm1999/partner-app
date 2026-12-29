@@ -108,3 +108,14 @@ ESLint hace cumplir estas convenciones (`npm run lint`):
 - **Llaves siempre** en `if`, `else`, `for` y `while`, aunque el cuerpo sea de una línea (`curly: all`).
 - **Reglas de SonarQube** (`eslint-plugin-sonarjs`, configuración recomendada, con información de tipos). Son las mismas que marca la extensión SonarQube for IDE en VS Code, así que el editor y el lint coinciden.
 - **Props de solo lectura:** `function MyComponent(props: Readonly<Props>)`.
+
+## Design system (NativeWind)
+
+Estilos con [NativeWind v4](https://www.nativewind.dev) (Tailwind CSS 3): `className="bg-surface p-4 rounded-card"`.
+
+- **Paleta pastel:** `src/shared/theme/palette.js` es la única fuente de colores, con modo claro y oscuro. La leen `tailwind.config.js` y TypeScript.
+- **Tokens semánticos:** usa `bg-background`, `bg-surface`, `text-text`, `text-text-muted`, `bg-primary`, `text-primary-strong`, `bg-secondary`, `bg-accent`, `bg-warning`, `bg-danger` y `text-on-primary`. Nunca pongas colores fijos (`bg-pink-200`, `#F2A7BB`).
+- **Modo oscuro:** `PaletteProvider` (en el layout raíz) cambia las variables `--color-*` según el modo del sistema. No hace falta escribir `dark:` en cada clase.
+- **Accesibilidad:** `palette.test.ts` exige contraste WCAG AA (4.5:1) en los pares de texto. Si cambias un color y baja el contraste, el test falla.
+- **APIs sin `className`** (barras de navegación, tabs nativas): usa `Colors` de `shared/theme/theme.ts`, que también sale de la paleta.
+- Tras cambiar `tailwind.config.js` o la paleta, arranca con `npx expo start --clear`.

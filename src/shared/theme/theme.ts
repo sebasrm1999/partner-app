@@ -1,26 +1,27 @@
-/**
- * Below are the colors that are used in the app. The colors are defined in the light and dark mode.
- * There are many other ways to style your app. For example, [Nativewind](https://www.nativewind.dev/), [Tamagui](https://tamagui.dev/), [unistyles](https://unistyl.es/), etc.
- */
-
-import '@/global.css';
-
 import { Platform } from 'react-native';
 
+import { palette } from './palette';
+
+const rgb = (channels: string) => `rgb(${channels.split(' ').join(', ')})`;
+
+/**
+ * Colors as plain values, derived from the palette, for APIs that can't take
+ * `className` (navigation bars, native tabs). Components should prefer classes.
+ */
 export const Colors = {
   light: {
-    text: '#000000',
-    background: '#ffffff',
-    backgroundElement: '#F0F0F3',
-    backgroundSelected: '#E0E1E6',
-    textSecondary: '#60646C',
+    text: rgb(palette.light.text),
+    background: rgb(palette.light.background),
+    backgroundElement: rgb(palette.light.surface),
+    backgroundSelected: rgb(palette.light['surface-selected']),
+    textSecondary: rgb(palette.light['text-muted']),
   },
   dark: {
-    text: '#ffffff',
-    background: '#000000',
-    backgroundElement: '#212225',
-    backgroundSelected: '#2E3135',
-    textSecondary: '#B0B4BA',
+    text: rgb(palette.dark.text),
+    background: rgb(palette.dark.background),
+    backgroundElement: rgb(palette.dark.surface),
+    backgroundSelected: rgb(palette.dark['surface-selected']),
+    textSecondary: rgb(palette.dark['text-muted']),
   },
 } as const;
 
