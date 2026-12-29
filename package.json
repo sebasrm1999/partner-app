@@ -78,7 +78,7 @@
     "test": "jest",
     "test:watch": "jest --watch",
     "test:coverage": "jest --coverage",
-    "test:rules": "npx --yes firebase-tools@14.27.0 emulators:exec --only firestore --project demo-partner-app \"jest --config jest.rules.config.js\"",
+    "test:firebase": "npx --yes firebase-tools@14.27.0 emulators:exec --only auth,firestore --project demo-partner-app \"jest --config jest.firebase.config.js\"",
     "typecheck": "tsc --noEmit",
     "format": "prettier --write .",
     "format:check": "prettier --check ."
@@ -90,7 +90,7 @@
       "<rootDir>/jest.setup.ts"
     ],
     "transformIgnorePatterns": [
-      "node_modules/(?!((jest-)?react-native|@react-native(-community)?)|expo(nent)?|@expo(nent)?/.*|@expo-google-fonts/.*|react-navigation|@react-navigation/.*|@sentry/react-native|native-base|react-native-svg|firebase|nativewind|react-native-css-interop|@firebase/.*)"
+      "node_modules/(?!((jest-)?react-native|@react-native(-community)?)|expo(nent)?|@expo(nent)?/.*|@expo-google-fonts/.*|react-navigation|@react-navigation/.*|@sentry/react-native|native-base|react-native-svg|firebase|nativewind|react-native-css-interop|@firebase/.*|standard-navigation)"
     ],
     "collectCoverageFrom": [
       "src/**/*.{ts,tsx}",

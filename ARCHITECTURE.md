@@ -79,8 +79,8 @@ No todos los features necesitan todo:
 | `domain/`           | Unitario, sin mocks                     | Jest                                   |
 | `hooks/`            | Hook con repositorio en memoria         | `renderHook` + `createTestQueryClient` |
 | `components/`       | Componente con repositorio en memoria   | React Testing Library                  |
-| `data/` (Firestore) | Integración con el emulador de Firebase | `npm run test:rules`                   |
-| Reglas de Firestore | Quién puede leer y escribir             | `npm run test:rules`                   |
+| `data/` (Firestore) | Integración con el emulador de Firebase | `npm run test:firebase`                |
+| Reglas de Firestore | Quién puede leer y escribir             | `npm run test:firebase`                |
 
 En RNTL v14 `render` y `renderHook` son asíncronos: usa `await`.
 

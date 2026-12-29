@@ -1,5 +1,6 @@
-import { type FirebaseApp, getApp, getApps, initializeApp } from 'firebase/app';
-import { type Auth, getAuth } from 'firebase/auth';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { type FirebaseApp, FirebaseError, getApp, getApps, initializeApp } from 'firebase/app';
+import { type Auth, getAuth, getReactNativePersistence, initializeAuth } from 'firebase/auth';
 import { type Firestore, getFirestore } from 'firebase/firestore';
 import { type FirebaseStorage, getStorage } from 'firebase/storage';
 
@@ -19,5 +20,17 @@ export function getFirebaseApp(): FirebaseApp {
 }
 
 export const getDb = (): Firestore => getFirestore(getFirebaseApp());
-export const getFirebaseAuth = (): Auth => getAuth(getFirebaseApp());
 export const getFirebaseStorage = (): FirebaseStorage => getStorage(getFirebaseApp());
+
+/** Auth that keeps the session on the device. By default, React Native forgets it on close. */
+export function getFirebaseAuth(): Auth {
+  const app = getFirebaseApp();
+  try {
+    return initializeAuth(app, { persistence: getReactNativePersistence(AsyncStorage) });
+  } catch (error) {
+    if (error instanceof FirebaseError && error.code === 'auth/already-initialized') {
+      return getAuth(app);
+    }
+    throw error;
+  }
+}

@@ -2,6 +2,7 @@ import * as Device from 'expo-device';
 import { Platform, StyleSheet } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { SignOutButton } from '@/features/auth';
 import { AnimatedIcon } from '@/shared/ui/animated-icon';
 import { HintRow } from '@/shared/ui/hint-row';
 import { ThemedText } from '@/shared/ui/themed-text';
@@ -54,6 +55,8 @@ export default function HomeScreen() {
             hint={<ThemedText type="code">npm run reset-project</ThemedText>}
           />
         </ThemedView>
+
+        <SignOutButton />
 
         {Platform.OS === 'web' && <WebBadge />}
       </SafeAreaView>

@@ -42,10 +42,10 @@ Las reglas comprueban que el código exista, sea de esa pareja y no haya vencido
 ## Tests
 
 ```
-npm run test:rules
+npm run test:firebase
 ```
 
-Levanta el emulador (necesita Java 11 o mayor), corre `firebase/tests/` y lo apaga. Usa el proyecto ficticio `demo-partner-app`, así que nunca toca los datos reales.
+Levanta los emuladores de Auth y Firestore (necesita Java 11 o mayor), corre `firebase/tests/` (reglas y sesión) y los apaga. Usa el proyecto ficticio `demo-partner-app`, así que nunca toca los datos reales.
 `firebase-tools` está fijado en la versión 14 porque las siguientes piden una versión de Java más nueva que la 17 que usa Android.
 
 ## Publicar las reglas
