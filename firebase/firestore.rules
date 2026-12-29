@@ -1,6 +1,6 @@
 rules_version = '2';
 
-// Data model and reasons: firebase/README.md. Tests: npm run test:rules
+// Data model and reasons: firebase/README.md. Tests: npm run test:firebase
 service cloud.firestore {
   match /databases/{database}/documents {
     function signedIn() {
