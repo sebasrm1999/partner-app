@@ -1,14 +1,7 @@
 import { useMutation } from '@tanstack/react-query';
 
 import { useAuthRepository } from '../data/auth-repository-context';
-import { SignInError, type SignInErrorReason } from '../domain/session';
-
-const messages: Record<SignInErrorReason, string> = {
-  'invalid-credentials': 'El correo o la contraseña no son correctos',
-  network: 'No hay conexión. Inténtalo de nuevo',
-  'too-many-attempts': 'Demasiados intentos. Espera unos minutos',
-  unknown: 'No se pudo entrar. Inténtalo de nuevo',
-};
+import { authErrorMessage } from './auth-error-message';
 
 export function useSignIn() {
   const repository = useAuthRepository();
@@ -26,6 +19,5 @@ export function useSignIn() {
     }
   };
 
-  const reason = error instanceof SignInError ? error.reason : 'unknown';
-  return { signIn, isPending, errorMessage: error ? messages[reason] : null };
+  return { signIn, isPending, errorMessage: authErrorMessage(error) };
 }

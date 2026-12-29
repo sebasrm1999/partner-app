@@ -1,4 +1,4 @@
-import { SignInError, type User } from '../domain/session';
+import { AuthError, type User } from '../domain/session';
 import type { AuthRepository } from './auth-repository';
 
 type Account = User & { password: string };
@@ -9,6 +9,7 @@ export function createInMemoryAuthRepository({
   accounts = [],
 }: { user?: User | null; accounts?: Account[] } = {}): AuthRepository {
   const listeners = new Set<(user: User | null) => void>();
+  const saved = [...accounts];
   let current = user;
 
   const change = (next: User | null) => {
@@ -23,11 +24,22 @@ export function createInMemoryAuthRepository({
       return () => listeners.delete(listener);
     },
     async signIn(email, password) {
-      const account = accounts.find((a) => a.email === email && a.password === password);
+      const account = saved.find((a) => a.email === email && a.password === password);
       if (!account) {
-        throw new SignInError('invalid-credentials');
+        throw new AuthError('invalid-credentials');
       }
-      change({ id: account.id, email: account.email });
+      change({ id: account.id, email: account.email, name: account.name });
+    },
+    async signUp(name, email, password) {
+      if (saved.some((a) => a.email === email)) {
+        throw new AuthError('email-in-use');
+      }
+      const created = { id: `mem-${saved.length + 1}`, email, name };
+      saved.push({ ...created, password });
+      change(created);
+    },
+    async sendPasswordReset() {
+      // Nothing to send in memory.
     },
     async signOut() {
       change(null);

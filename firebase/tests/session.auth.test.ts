@@ -52,6 +52,34 @@ it('keeps the session after closing and opening the app', async () => {
   await expect(currentUser(openApp())).resolves.toMatchObject({ email });
 });
 
+it('creates an account that is signed in, has a name and stays on the phone', async () => {
+  const repository = openApp();
+  const onUser = jest.fn();
+  const stop = repository.onUserChange(onUser);
+  await repository.signUp('Beto', 'beto@example.com', password);
+  stop();
+
+  const beto = { email: 'beto@example.com', name: 'Beto' };
+  expect(onUser).toHaveBeenLastCalledWith(expect.objectContaining(beto));
+  await expect(currentUser(openApp())).resolves.toMatchObject(beto);
+});
+
+it('does not create a second account with the same email', async () => {
+  await expect(openApp().signUp('Ana', email, password)).rejects.toMatchObject({
+    reason: 'email-in-use',
+  });
+});
+
+it('sends a password reset link, and does not reveal unknown accounts', async () => {
+  await openApp().sendPasswordReset(email);
+  await expect(openApp().sendPasswordReset('nobody@example.com')).resolves.toBeUndefined();
+
+  const response = await fetch(`${EMULATOR}/emulator/v1/projects/demo-partner-app/oobCodes`);
+  await expect(response.json()).resolves.toMatchObject({
+    oobCodes: [{ email, requestType: 'PASSWORD_RESET' }],
+  });
+});
+
 it('stays signed out after signing out and reopening the app', async () => {
   const repository = openApp();
   await repository.signIn(email, password);

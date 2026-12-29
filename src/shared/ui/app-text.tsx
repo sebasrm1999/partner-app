@@ -1,11 +1,12 @@
 import { Text, type TextProps } from 'react-native';
 
-type Variant = 'title' | 'heading' | 'body' | 'label' | 'caption';
+type Variant = 'display' | 'title' | 'heading' | 'body' | 'label' | 'caption';
 type Tone = 'default' | 'muted' | 'strong' | 'onPrimary';
 
 export type AppTextProps = TextProps & { variant?: Variant; tone?: Tone };
 
 const variantClasses: Record<Variant, string> = {
+  display: 'text-display font-bold',
   title: 'text-title font-bold',
   heading: 'text-heading font-bold',
   body: 'text-body font-normal',
@@ -20,7 +21,10 @@ const toneClasses: Record<Tone, string> = {
   onPrimary: 'text-on-primary',
 };
 
-/** Text with the type scale of the design. */
+/**
+ * Text with the type scale of the design. Pick the size with `variant`: a `text-*` or
+ * `font-*` class in `className` may lose against the one of the variant.
+ */
 export function AppText({
   variant = 'body',
   tone = 'default',

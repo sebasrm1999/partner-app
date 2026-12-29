@@ -9,6 +9,7 @@ import { useColorScheme } from 'react-native';
 import { KeyboardProvider } from 'react-native-keyboard-controller';
 
 import { useSession } from '@/features/auth';
+import { useCouple } from '@/features/couple';
 import { AppProviders } from '@/providers/app-providers';
 import { appFonts } from '@/shared/theme/fonts';
 import { Colors } from '@/shared/theme/theme';
@@ -26,9 +27,13 @@ const navigationThemes = {
   dark: { ...DarkTheme, colors: { ...DarkTheme.colors, background: Colors.dark.background } },
 };
 
-/** Shows the tabs only with a session, and the sign-in screen only without one. */
+/**
+ * Which screens exist depends on the session and the couple. When the current one
+ * stops existing (the partner joins, the user signs out), `redirectTo` opens instead.
+ */
 function RootNavigator() {
   const { status } = useSession();
+  const couple = useCouple();
 
   if (status === 'loading') {
     // The splash screen stays visible until AnimatedSplashOverlay hides it.
@@ -38,11 +43,20 @@ function RootNavigator() {
     <>
       <AnimatedSplashOverlay />
       <Stack screenOptions={{ headerShown: false }}>
-        <Stack.Protected guard={status === 'signedIn'}>
-          <Stack.Screen name="(tabs)" />
+        <Stack.Protected guard={status === 'signedIn'} redirectTo="sign-in">
+          {/* A new user starts by inviting; the tabs open once there is a code to wait for. */}
+          <Stack.Protected guard={couple.status !== 'none'} redirectTo="invite">
+            <Stack.Screen name="(tabs)" />
+          </Stack.Protected>
+          <Stack.Protected guard={couple.status !== 'linked'} redirectTo="(tabs)">
+            <Stack.Screen name="invite" />
+            <Stack.Screen name="join" />
+          </Stack.Protected>
         </Stack.Protected>
-        <Stack.Protected guard={status === 'signedOut'}>
+        <Stack.Protected guard={status === 'signedOut'} redirectTo="(tabs)">
           <Stack.Screen name="sign-in" />
+          <Stack.Screen name="sign-up" />
+          <Stack.Screen name="reset-password" />
         </Stack.Protected>
       </Stack>
     </>
