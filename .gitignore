@@ -44,3 +44,7 @@ example
 
 # Test coverage
 coverage/
+
+# Firebase emulator
+*-debug.log
+.firebase/
