@@ -1,0 +1,92 @@
+rules_version = '2';
+
+// Data model and reasons: firebase/README.md. Tests: npm run test:rules
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function coupleRef(coupleId) {
+      return /databases/$(database)/documents/couples/$(coupleId);
+    }
+
+    function isMember(coupleId) {
+      return signedIn() && request.auth.uid in get(coupleRef(coupleId)).data.members;
+    }
+
+    match /couples/{coupleId} {
+      // The code must exist, belong to this couple and not be expired.
+      function hasValidInvite(code) {
+        let invite = get(/databases/$(database)/documents/invites/$(code)).data;
+        return invite.coupleId == coupleId && invite.expiresAt > request.time;
+      }
+
+      allow read: if signedIn() && request.auth.uid in resource.data.members;
+
+      // You start a couple alone; your partner joins with an invite code.
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['members', 'createdAt'])
+        && request.resource.data.members == [request.auth.uid]
+        && request.resource.data.createdAt == request.time;
+
+      // The only possible update: a second person adds themselves.
+      allow update: if signedIn()
+        && resource.data.members.size() == 1
+        && !(request.auth.uid in resource.data.members)
+        && request.resource.data.members == resource.data.members.concat([request.auth.uid])
+        && request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['members', 'inviteCode'])
+        && hasValidInvite(request.resource.data.inviteCode);
+
+      match /expenses/{expenseId} {
+        function isValidExpense(expense) {
+          return expense.keys().hasOnly(['amount', 'category', 'paidBy', 'date'])
+            && expense.amount is number && expense.amount > 0
+            && expense.category is string && expense.category.trim().size() > 0
+            && expense.paidBy in get(coupleRef(coupleId)).data.members
+            && expense.date is string && expense.date.matches('^\\d{4}-\\d{2}-\\d{2}$');
+        }
+
+        allow read, delete: if isMember(coupleId);
+        allow create, update: if isMember(coupleId) && isValidExpense(request.resource.data);
+      }
+
+      // Shared by both. Each module adds its own validation, like expenses.
+      match /budgets/{id} { allow read, write: if isMember(coupleId); }
+      match /todos/{id} { allow read, write: if isMember(coupleId); }
+      match /shoppingItems/{id} { allow read, write: if isMember(coupleId); }
+      match /meals/{id} { allow read, write: if isMember(coupleId); }
+      match /events/{id} { allow read, write: if isMember(coupleId); }
+      match /trips/{id} { allow read, write: if isMember(coupleId); }
+
+      // Both can read them, but each member writes only their own.
+      match /profiles/{uid} {
+        allow read: if isMember(coupleId);
+        allow write: if isMember(coupleId) && request.auth.uid == uid;
+      }
+      match /locations/{uid} {
+        allow read: if isMember(coupleId);
+        allow write: if isMember(coupleId) && request.auth.uid == uid;
+      }
+    }
+
+    match /invites/{code} {
+      // Readable only if you already know the code: listing is not allowed.
+      allow get: if signedIn();
+
+      // getAfter lets the app create the couple and its invite in one batch.
+      allow create: if signedIn()
+        && code.matches('^[A-HJ-NP-Z2-9]{8}$')
+        && request.resource.data.keys().hasOnly(['coupleId', 'createdBy', 'expiresAt'])
+        && request.resource.data.createdBy == request.auth.uid
+        && getAfter(coupleRef(request.resource.data.coupleId)).data.members == [request.auth.uid]
+        && request.resource.data.expiresAt > request.time
+        && request.resource.data.expiresAt <= request.time + duration.value(24, 'h');
+
+      allow delete: if signedIn() && resource.data.createdBy == request.auth.uid;
+    }
+
+    // Anything not listed above is closed by default.
+  }
+}
