@@ -1,13 +1,13 @@
 import { useState } from 'react';
-import { Pressable, TextInput, View } from 'react-native';
+import { View } from 'react-native';
 
-import { ThemedText } from '@/shared/ui/themed-text';
+import { AppText } from '@/shared/ui/app-text';
+import { Button } from '@/shared/ui/button';
+import { TextField } from '@/shared/ui/text-field';
 
 import { useSignIn } from '../hooks/use-sign-in';
 
-const inputClass = 'rounded-card bg-surface px-4 py-3 text-base text-text';
-
-/** Provisional: PAC-10 adds sign-up and the final design. */
+/** PAC-10 adds sign-up and password recovery. */
 export function SignInForm() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -15,37 +15,31 @@ export function SignInForm() {
   const submit = () => signIn(email, password);
 
   return (
-    <View className="gap-3">
-      <ThemedText type="smallBold">Correo</ThemedText>
-      <TextInput
-        accessibilityLabel="Correo"
+    <View className="gap-4">
+      <TextField
         autoCapitalize="none"
         autoComplete="email"
-        className={inputClass}
         keyboardType="email-address"
+        label="Correo"
         onChangeText={setEmail}
         value={email}
       />
-      <ThemedText type="smallBold">Contraseña</ThemedText>
-      <TextInput
-        accessibilityLabel="Contraseña"
+      <TextField
         autoCapitalize="none"
         autoComplete="current-password"
-        className={inputClass}
+        label="Contraseña"
         onChangeText={setPassword}
         onSubmitEditing={submit}
-        secureTextEntry
+        password
         value={password}
       />
-      {errorMessage ? <ThemedText accessibilityRole="alert">{errorMessage}</ThemedText> : null}
-      <Pressable
-        accessibilityRole="button"
-        className="mt-2 items-center rounded-card bg-primary px-4 py-3 active:opacity-70"
-        disabled={isPending}
-        onPress={submit}
-      >
-        <ThemedText className="text-on-primary">{isPending ? 'Entrando…' : 'Entrar'}</ThemedText>
-      </Pressable>
+      {/* The error is about both fields, so it does not go inside one of them. */}
+      {errorMessage ? (
+        <AppText accessibilityRole="alert" tone="strong" variant="label">
+          {errorMessage}
+        </AppText>
+      ) : null}
+      <Button loading={isPending} onPress={submit} title={isPending ? 'Entrando…' : 'Entrar'} />
     </View>
   );
 }

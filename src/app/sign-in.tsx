@@ -1,23 +1,31 @@
-import { ScrollView } from 'react-native';
+import { View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { SignInForm } from '@/features/auth';
-import { ThemedText } from '@/shared/ui/themed-text';
-import { ThemedView } from '@/shared/ui/themed-view';
+import { AppText } from '@/shared/ui/app-text';
+import { CoupleMark } from '@/shared/ui/couple-mark';
+import { FormScrollView } from '@/shared/ui/form-scroll-view';
+
+const MARK_SIZE = 300;
 
 export default function SignInScreen() {
   return (
-    <ThemedView className="flex-1">
-      <SafeAreaView style={{ flex: 1 }}>
-        <ScrollView
-          automaticallyAdjustKeyboardInsets
-          contentContainerClassName="grow justify-center gap-8 p-6"
-          keyboardShouldPersistTaps="handled"
-        >
-          <ThemedText type="subtitle">Partner App</ThemedText>
-          <SignInForm />
-        </ScrollView>
-      </SafeAreaView>
-    </ThemedView>
+    <View className="flex-1 overflow-hidden bg-background">
+      <FormScrollView>
+        {/* Bleeds off the top edge; the negative margin gives the space back. */}
+        <View className="items-center" style={{ marginTop: -MARK_SIZE / 4 }}>
+          <CoupleMark size={MARK_SIZE} />
+        </View>
+        <SafeAreaView edges={['bottom']}>
+          <View className="gap-6 px-6 pb-6 pt-8">
+            <View className="gap-2">
+              <AppText variant="title">Lo de los dos,{'\n'}en un solo lugar</AppText>
+              <AppText tone="muted">Entra para ver sus pendientes, compras y planes.</AppText>
+            </View>
+            <SignInForm />
+          </View>
+        </SafeAreaView>
+      </FormScrollView>
+    </View>
   );
 }

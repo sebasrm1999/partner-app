@@ -2,6 +2,8 @@ import { contrastRatio } from './contrast';
 import { palette } from './palette';
 
 const WCAG_AA = 4.5;
+// Outlines that identify a control (fields, checkboxes): WCAG 1.4.11.
+const WCAG_NON_TEXT = 3;
 const schemes = ['light', 'dark'] as const;
 
 describe('palette', () => {
@@ -27,12 +29,21 @@ describe('palette', () => {
     ['on-primary', 'primary'],
     ['on-primary', 'secondary'],
     ['on-primary', 'accent'],
+    ['text', 'surface-selected'],
+    ['text-muted', 'surface'],
+    ['primary-strong', 'surface'],
   ] as const;
 
   describe.each(schemes)('in %s mode', (scheme) => {
     it.each(readablePairs)('%s on %s meets WCAG AA contrast', (fg, bg) => {
       expect(contrastRatio(palette[scheme][fg], palette[scheme][bg])).toBeGreaterThanOrEqual(
         WCAG_AA,
+      );
+    });
+
+    it.each(['background', 'surface'] as const)('border is visible on %s', (bg) => {
+      expect(contrastRatio(palette[scheme].border, palette[scheme][bg])).toBeGreaterThanOrEqual(
+        WCAG_NON_TEXT,
       );
     });
   });

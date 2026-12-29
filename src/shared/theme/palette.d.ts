@@ -10,6 +10,7 @@ export type ColorToken =
   | 'accent'
   | 'warning'
   | 'danger'
-  | 'on-primary';
+  | 'on-primary'
+  | 'border';
 
 export const palette: Record<'light' | 'dark', Record<ColorToken, string>>;
