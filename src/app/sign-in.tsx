@@ -1,20 +1,17 @@
-import { ScrollView, View } from 'react-native';
+import { View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { SignInForm } from '@/features/auth';
 import { AppText } from '@/shared/ui/app-text';
 import { CoupleMark } from '@/shared/ui/couple-mark';
+import { FormScrollView } from '@/shared/ui/form-scroll-view';
 
 const MARK_SIZE = 300;
 
 export default function SignInScreen() {
   return (
     <View className="flex-1 overflow-hidden bg-background">
-      <ScrollView
-        automaticallyAdjustKeyboardInsets
-        contentContainerClassName="grow justify-between"
-        keyboardShouldPersistTaps="handled"
-      >
+      <FormScrollView>
         {/* Bleeds off the top edge; the negative margin gives the space back. */}
         <View className="items-center" style={{ marginTop: -MARK_SIZE / 4 }}>
           <CoupleMark size={MARK_SIZE} />
@@ -28,7 +25,7 @@ export default function SignInScreen() {
             <SignInForm />
           </View>
         </SafeAreaView>
-      </ScrollView>
+      </FormScrollView>
     </View>
   );
 }

@@ -4,6 +4,7 @@ import { useFonts } from 'expo-font';
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { useColorScheme } from 'react-native';
+import { KeyboardProvider } from 'react-native-keyboard-controller';
 
 import { useSession } from '@/features/auth';
 import { AppProviders } from '@/providers/app-providers';
@@ -48,7 +49,9 @@ export default function RootLayout() {
     <AppProviders>
       <PaletteProvider>
         <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
-          <RootNavigator />
+          <KeyboardProvider>
+            <RootNavigator />
+          </KeyboardProvider>
         </ThemeProvider>
       </PaletteProvider>
     </AppProviders>
