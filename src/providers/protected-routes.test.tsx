@@ -41,6 +41,13 @@ jest.mock('@/features/couple/data/firestore-couple-repository', () => ({
   }),
 }));
 
+jest.mock('@/features/todos/data/firestore-todo-repository', () => ({
+  createFirestoreTodoRepository: () =>
+    jest
+      .requireActual('@/features/todos/data/in-memory-todo-repository')
+      .createInMemoryTodoRepository(),
+}));
+
 // The splash animation needs native code and has nothing to do with the routes.
 jest.mock('@/shared/ui/animated-icon', () => ({ AnimatedSplashOverlay: () => null }));
 

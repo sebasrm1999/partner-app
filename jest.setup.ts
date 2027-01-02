@@ -27,3 +27,10 @@ jest.mock('react-native-gesture-handler/ReanimatedSwipeable', () => {
   };
   return { __esModule: true, default: Swipeable };
 });
+
+// The notifications of the phone. Tests check what is asked to it.
+jest.mock('@/shared/device/notifications', () => ({
+  syncNotifications: jest.fn(async () => {}),
+  areNotificationsBlocked: jest.fn(async () => false),
+  useOpenedNotification: jest.fn(),
+}));

@@ -138,6 +138,7 @@ describe('todos', () => {
       priority: 'medium',
       tagIds: [],
       repeat: null,
+      remind: false,
       nextId: null,
       createdAt: expect.any(Date),
     });
@@ -182,6 +183,7 @@ describe('todos', () => {
       description: '',
       priority: 'low' as const,
       tagIds: [],
+      remind: true,
     };
 
     await repository.completeAndRepeat(COUPLE, id, next);
@@ -225,6 +227,8 @@ describe('todos', () => {
     ['a repetition every 0 weeks', { repeat: { ...WEEKLY, every: 0 } }],
     ['a repetition with an unknown unit', { repeat: { ...WEEKLY, unit: 'century' } }],
     ['a repetition with an unknown field', { repeat: { ...WEEKLY, hacked: true } }],
+    ['a reminder without a date', { dueDate: null, dueTime: null, remind: true }],
+    ['a reminder that is not a boolean', { remind: 'yes' }],
     ['a done that is not a boolean', { done: 'yes' }],
     ['a made-up creation date', { createdAt: hoursFromNow(-5) }],
     ['an unknown field', { hacked: true }],

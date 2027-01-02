@@ -63,7 +63,7 @@ service cloud.firestore {
         function isValidTodo(todo) {
           let members = get(coupleRef(coupleId)).data.members;
           return todo.keys().hasOnly(['title', 'assignees', 'dueDate', 'dueTime', 'description',
-              'priority', 'tagIds', 'repeat', 'nextId', 'done', 'createdAt'])
+              'priority', 'tagIds', 'repeat', 'remind', 'nextId', 'done', 'createdAt'])
             && todo.title is string && todo.title.trim().size() > 0 && todo.title.size() <= 200
             && todo.assignees is list && todo.assignees.size() > 0
             && todo.assignees.size() == todo.assignees.toSet().size()
@@ -79,6 +79,8 @@ service cloud.firestore {
             && todo.get('tagIds', []) is list && todo.get('tagIds', []).size() <= 10
             && (todo.get('repeat', null) == null
               || (todo.dueDate != null && isValidRepeat(todo.repeat)))
+            && (todo.get('remind', false) == false
+              || (todo.remind == true && todo.dueDate != null))
             && (todo.get('nextId', null) == null
               || (todo.nextId is string && todo.nextId.size() <= 100))
             && todo.done is bool;

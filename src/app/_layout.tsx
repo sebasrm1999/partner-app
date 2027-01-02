@@ -2,7 +2,7 @@ import '@/global.css';
 
 import { useFonts } from 'expo-font';
 import { NavigationBar } from 'expo-navigation-bar';
-import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
+import { DarkTheme, DefaultTheme, router, Stack, ThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { Platform, useColorScheme } from 'react-native';
@@ -11,6 +11,7 @@ import { KeyboardProvider } from 'react-native-keyboard-controller';
 
 import { useSession } from '@/features/auth';
 import { useCouple } from '@/features/couple';
+import { TodoReminders } from '@/features/todos';
 import { AppProviders } from '@/providers/app-providers';
 import { appFonts } from '@/shared/theme/fonts';
 import { Colors } from '@/shared/theme/theme';
@@ -33,12 +34,15 @@ const navigationThemes = {
 // Only on Android: on iOS it would disable the swipe to go back.
 const overTabs = Platform.OS === 'android' ? ({ presentation: 'transparentModal' } as const) : {};
 
+const openTodo = (id: string) => router.push({ pathname: '/todo/[id]', params: { id } });
+
 /**
  * Which screens exist depends on the session and the couple. When the current one
  * stops existing (the partner joins, the user signs out), `redirectTo` opens instead.
  */
 function RootNavigator() {
-  const { status } = useSession();
+  const session = useSession();
+  const { status } = session;
   const couple = useCouple();
 
   if (status === 'loading') {
@@ -67,6 +71,9 @@ function RootNavigator() {
           <Stack.Screen name="reset-password" />
         </Stack.Protected>
       </Stack>
+      {session.status === 'signedIn' && 'couple' in couple ? (
+        <TodoReminders coupleId={couple.couple.id} onOpen={openTodo} userId={session.user.id} />
+      ) : null}
     </>
   );
 }

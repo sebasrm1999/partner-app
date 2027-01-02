@@ -2,6 +2,8 @@ import { act, fireEvent, render, screen, userEvent } from '@testing-library/reac
 import { Alert } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
+import { areNotificationsBlocked } from '@/shared/device/notifications';
+
 import { createInMemoryTodoRepository } from '../data/in-memory-todo-repository';
 import type { TodoRepository } from '../data/todo-repository';
 import { TodoRepositoryProvider } from '../data/todo-repository-context';
@@ -124,6 +126,27 @@ describe('TodoDetail', () => {
     await press('button', 'Quitar fecha');
     await press('button', 'Guardar');
     expect(saved(repository).repeat).toBeNull();
+  });
+
+  it('notifies at its time, or only if it is marked as a reminder', async () => {
+    const { repository } = await open();
+    expect(screen.getByText('Te avisamos a las 19:00')).toBeOnTheScreen();
+    expect(screen.queryByRole('switch')).toBeNull();
+
+    await press('button', 'Quitar hora');
+    await press('button', 'Fecha, Hoy');
+    await fireEvent(screen.getByTestId('date-picker'), 'valueChange', {}, new Date(2026, 11, 30));
+    expect(screen.getByText('Sin aviso')).toBeOnTheScreen();
+    await fireEvent(screen.getByRole('switch', { name: 'Recordatorio' }), 'valueChange', true);
+    expect(screen.getByText('Te avisamos a las 9:00 de ese día')).toBeOnTheScreen();
+    await press('button', 'Guardar');
+    expect(saved(repository)).toMatchObject({ remind: true, dueTime: null });
+  });
+
+  it('tells when the phone does not let the app notify', async () => {
+    jest.mocked(areNotificationsBlocked).mockResolvedValueOnce(true);
+    await open();
+    expect(await screen.findByRole('button', { name: 'Activar avisos en Ajustes' })).toBeVisible();
   });
 
   it('picks tags that exist and creates new ones, already picked', async () => {

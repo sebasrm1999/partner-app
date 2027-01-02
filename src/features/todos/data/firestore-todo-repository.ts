@@ -36,6 +36,7 @@ function toTodo(snapshot: QueryDocumentSnapshot<DocumentData>): Todo {
     repeat: data.repeat
       ? { every: data.repeat.every, unit: data.repeat.unit, from: data.repeat.from }
       : null,
+    remind: data.remind ?? false,
     nextId: data.nextId ?? null,
   };
 }
@@ -62,6 +63,7 @@ export function createFirestoreTodoRepository(getDb: () => Firestore): TodoRepos
         priority: 'medium',
         tagIds: [],
         repeat,
+        remind: false,
         nextId: null,
         done: false,
         createdAt: serverTimestamp(),

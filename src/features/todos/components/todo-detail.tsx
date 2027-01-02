@@ -1,5 +1,5 @@
 import { type ReactNode, useState } from 'react';
-import { ActivityIndicator, TextInput, View } from 'react-native';
+import { ActivityIndicator, Linking, TextInput, View } from 'react-native';
 
 import { useToday } from '@/shared/hooks/use-today';
 import { AppText } from '@/shared/ui/app-text';
@@ -9,8 +9,10 @@ import { FormError } from '@/shared/ui/form-error';
 import { FormScrollView } from '@/shared/ui/form-scroll-view';
 import { IconButton } from '@/shared/ui/icon-button';
 import { PickerRow } from '@/shared/ui/picker-row';
+import { TextLink } from '@/shared/ui/text-link';
 
 import { type Partner, peopleOf, type Person } from '../domain/person';
+import { describeReminder } from '../domain/reminder';
 import {
   describeDate,
   keepsRepeating,
@@ -22,9 +24,11 @@ import {
   todoChanges,
   type TodoDetails,
 } from '../domain/todo';
+import { useNotificationsBlocked } from '../hooks/use-notifications-blocked';
 import { useTags } from '../hooks/use-tags';
 import { useTodos } from '../hooks/use-todos';
 import { alertNotSaved, confirmDeleteTodo } from './alerts';
+import { ReminderRow } from './reminder-row';
 import { RepeatRow } from './repeat-row';
 import { TagPicker } from './tag-picker';
 import { assigneesOf, WhoChoices, whoOf } from './who-choices';
@@ -106,6 +110,7 @@ type FormProps = Pick<Props, 'coupleId' | 'me' | 'partner' | 'onManageTags'> & {
 
 function TodoForm({ todo, coupleId, me, partner, onManageTags, onSave }: Readonly<FormProps>) {
   const today = useToday();
+  const isBlocked = useNotificationsBlocked();
   const people = peopleOf(me, partner);
   const { tags, add: createTag } = useTags(coupleId, alertNotSaved);
   // What was on screen when it opened: later changes from the partner are not ours.
@@ -119,6 +124,9 @@ function TodoForm({ todo, coupleId, me, partner, onManageTags, onSave }: Readonl
   const tagIds = tags
     ? draft.tagIds.filter((id) => tags.some((tag) => tag.id === id))
     : draft.tagIds;
+
+  const reminder = describeReminder(draft, people, new Date());
+  const notifiesMe = draft.assignees.includes(me.id) && (draft.dueTime || draft.remind);
 
   const submit = () => {
     const title = draft.title.trim();
@@ -180,7 +188,7 @@ function TodoForm({ todo, coupleId, me, partner, onManageTags, onSave }: Readonl
               edit(
                 dueDate
                   ? { dueDate, repeat: draft.repeat && { ...draft.repeat, from: dueDate } }
-                  : { dueDate, dueTime: null, repeat: null },
+                  : { dueDate, dueTime: null, repeat: null, remind: false },
               )
             }
             text={draft.dueDate ? describeDate(draft.dueDate, today) : ''}
@@ -197,6 +205,20 @@ function TodoForm({ todo, coupleId, me, partner, onManageTags, onSave }: Readonl
                 text={draft.dueTime ?? ''}
                 value={draft.dueTime}
               />
+              {draft.dueTime ? (
+                <AppText className="-mt-2 pb-3 pl-[50px] pr-4" tone="muted" variant="caption">
+                  {reminder}
+                </AppText>
+              ) : null}
+            </View>
+          ) : null}
+          {draft.dueDate && !draft.dueTime ? (
+            <View className="border-t border-surface-selected">
+              <ReminderRow
+                note={reminder}
+                onChange={(remind) => edit({ remind })}
+                value={draft.remind}
+              />
             </View>
           ) : null}
           {draft.dueDate ? (
@@ -210,6 +232,18 @@ function TodoForm({ todo, coupleId, me, partner, onManageTags, onSave }: Readonl
             </View>
           ) : null}
         </View>
+        {isBlocked && draft.dueDate && notifiesMe ? (
+          <View className="gap-1">
+            <AppText tone="muted" variant="label">
+              Los avisos están apagados en este teléfono.
+            </AppText>
+            <TextLink
+              align="start"
+              onPress={() => Linking.openSettings()}
+              title="Activar avisos en Ajustes"
+            />
+          </View>
+        ) : null}
         <View className="gap-2">
           <AppText variant="label">Prioridad</AppText>
           <Choices

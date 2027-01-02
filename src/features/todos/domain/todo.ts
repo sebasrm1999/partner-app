@@ -29,6 +29,8 @@ export type Todo = {
   tagIds: string[];
   /** Only with a date. Null when it happens once. */
   repeat: Repeat | null;
+  /** Notifies at 9:00 of its day. With a time, it notifies at that time anyway. */
+  remind: boolean;
   /** The repetition created when this one was done. It may have been deleted. */
   nextId: string | null;
   done: boolean;
@@ -193,6 +195,7 @@ export function todoChanges(saved: TodoDetails, edited: TodoDetails): Partial<To
     'priority',
     'tagIds',
     'repeat',
+    'remind',
   ] as const;
   const changed = keys.filter((key) => JSON.stringify(saved[key]) !== JSON.stringify(edited[key]));
   return changed.length ? Object.fromEntries(changed.map((key) => [key, edited[key]])) : null;
@@ -208,7 +211,7 @@ export function nextTodo(todo: Todo, today: string): NextTodo | null {
   }
   const dueDate = nextDueDate(todo.dueDate, todo.repeat, today);
   const [firstId, count = '0'] = todo.id.split('_');
-  const { title, assignees, dueTime, description, priority, tagIds, repeat } = todo;
+  const { title, assignees, dueTime, description, priority, tagIds, repeat, remind } = todo;
   return {
     id: `${firstId}_${Number(count) + 1}`,
     title,
@@ -219,6 +222,7 @@ export function nextTodo(todo: Todo, today: string): NextTodo | null {
     priority,
     tagIds,
     repeat,
+    remind,
   };
 }
 
