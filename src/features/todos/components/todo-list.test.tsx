@@ -1,4 +1,4 @@
-import { act, render, screen, userEvent } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, userEvent } from '@testing-library/react-native';
 import { Alert } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
@@ -46,11 +46,13 @@ async function createRepository() {
     title: 'Pagar la luz',
     assignees: ['ana'],
     dueDate: '2026-12-29',
+    dueTime: null,
   });
   await repository.add(COUPLE, {
     title: 'Renovar el seguro',
     assignees: ['beto'],
     dueDate: '2026-12-30',
+    dueTime: null,
   });
   return repository;
 }
@@ -125,20 +127,95 @@ describe('TodoList', () => {
     const repository = await createRepository();
     await renderList(repository);
     await act(async () => {
-      await repository.add(COUPLE, { title: 'Comprar hielo', assignees: ['beto'], dueDate: null });
+      await repository.add(COUPLE, {
+        title: 'Comprar hielo',
+        assignees: ['beto'],
+        dueDate: null,
+        dueTime: null,
+      });
     });
     expect(screen.getByText('Comprar hielo')).toBeOnTheScreen();
   });
 
-  it('asks before deleting', async () => {
+  it('only checks from the checkbox, not from the rest of the row', async () => {
+    await renderList(await createRepository());
+    await user().press(screen.getByText('Pagar la luz'));
+    expect(
+      screen.getByRole('checkbox', { name: /^Pagar la luz/, checked: false }),
+    ).toBeOnTheScreen();
+  });
+
+  it('asks before deleting when a row is swiped to the right', async () => {
     const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
     await renderList(await createRepository());
-    await user().longPress(screen.getByRole('checkbox', { name: /^Pagar la luz/ }));
+    await fireEvent(screen.getByText('Pagar la luz'), 'swipeableWillOpen', 'right');
     expect(screen.getByText('Pagar la luz')).toBeOnTheScreen();
 
     const confirm = alert.mock.calls[0][2]?.find(({ style }) => style === 'destructive');
     await act(async () => confirm?.onPress?.());
     expect(screen.queryByText('Pagar la luz')).toBeNull();
+  });
+
+  it('can also be deleted with a screen reader, which cannot swipe', async () => {
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+    await renderList(await createRepository());
+    await fireEvent(
+      screen.getByRole('checkbox', { name: /^Pagar la luz/ }),
+      'accessibilityAction',
+      {
+        nativeEvent: { actionName: 'delete' },
+      },
+    );
+    expect(alert).toHaveBeenCalledWith(expect.any(String), 'Pagar la luz', expect.any(Array));
+  });
+
+  it('adds one with a time', async () => {
+    await renderList(createInMemoryTodoRepository());
+    await user().type(screen.getByLabelText('Agregar un pendiente'), 'Cenar');
+    await press('button', 'Agregar hora');
+    await fireEvent(
+      screen.getByTestId('time-picker'),
+      'valueChange',
+      {},
+      new Date(2026, 11, 29, 19, 5),
+    );
+    await press('button', 'Agregar');
+    expect(
+      screen.getByRole('checkbox', { name: 'Cenar, Vence hoy · 19:05, Ana' }),
+    ).toBeOnTheScreen();
+  });
+
+  it('can remove the time, and does not ask for it without a date', async () => {
+    const repository = createInMemoryTodoRepository();
+    const add = jest.spyOn(repository, 'add');
+    await renderList(repository);
+    await user().type(screen.getByLabelText('Agregar un pendiente'), 'Cenar');
+    await press('button', 'Agregar hora');
+    await fireEvent(
+      screen.getByTestId('time-picker'),
+      'valueChange',
+      {},
+      new Date(2026, 11, 29, 19, 5),
+    );
+    await press('button', 'Quitar hora');
+    expect(screen.getByRole('button', { name: 'Agregar hora' })).toBeOnTheScreen();
+
+    await press('button', 'Agregar hora');
+    await fireEvent(
+      screen.getByTestId('time-picker'),
+      'valueChange',
+      {},
+      new Date(2026, 11, 29, 19, 5),
+    );
+    await press('radio', 'Sin fecha');
+    expect(screen.queryByRole('button', { name: /hora/i })).toBeNull();
+    await press('button', 'Agregar');
+    expect(add).toHaveBeenCalledWith(COUPLE, {
+      title: 'Cenar',
+      assignees: ['ana'],
+      dueDate: null,
+      dueTime: null,
+    });
   });
 
   it('has nobody to choose while the partner has not joined', async () => {

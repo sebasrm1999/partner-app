@@ -13,7 +13,7 @@ couples/{coupleId}
 
   expenses/{id}                 # amount, category, paidBy, date (YYYY-MM-DD)
   budgets/{id}
-  todos/{id}                    # title, assignees (uids), dueDate (YYYY-MM-DD o null), done, createdAt
+  todos/{id}                    # title, assignees (uids), dueDate (YYYY-MM-DD o null), dueTime (HH:mm o null), done, createdAt
   shoppingItems/{id}
   meals/{id}                    # menú semanal
   events/{id}                   # calendario

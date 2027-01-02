@@ -8,6 +8,7 @@ const todo = (id: string, changes: Partial<Todo> = {}): Todo => ({
   title: id,
   assignees: ['ana'],
   dueDate: null,
+  dueTime: null,
   done: false,
   createdAt: new Date(2026, 11, 1),
   ...changes,
@@ -66,6 +67,16 @@ describe('groupTodos', () => {
       ]),
     ).toEqual([['Esta semana', ['first', 'second', 'third']]]);
   });
+
+  it('sorts each day by time, with the ones without time at the end', () => {
+    expect(
+      summary([
+        todo('whenever', { dueDate: TODAY }),
+        todo('night', { dueDate: TODAY, dueTime: '21:30' }),
+        todo('morning', { dueDate: TODAY, dueTime: '09:00' }),
+      ]),
+    ).toEqual([['Hoy', ['morning', 'night', 'whenever']]]);
+  });
 });
 
 describe('filterTodos', () => {
@@ -92,7 +103,11 @@ describe('describeDue', () => {
     ['2027-01-02', 'Sábado'],
     ['2027-01-20', '20 de enero'],
   ])('describes %p as %p', (dueDate, text) => {
-    expect(describeDue(dueDate, TODAY)).toBe(text);
+    expect(describeDue({ dueDate, dueTime: null }, TODAY)).toBe(text);
+  });
+
+  it('adds the time', () => {
+    expect(describeDue({ dueDate: TODAY, dueTime: '19:00' }, TODAY)).toBe('Vence hoy · 19:00');
   });
 });
 

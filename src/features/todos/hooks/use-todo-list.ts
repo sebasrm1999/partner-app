@@ -18,7 +18,7 @@ export function useTodoList(coupleId: string, people: Person[]) {
   const toItem = (todo: Todo): TodoItem => ({
     id: todo.id,
     title: todo.title,
-    note: describeDue(todo.dueDate, today),
+    note: describeDue(todo, today),
     done: todo.done,
     people: people.filter(({ id }) => todo.assignees.includes(id)),
   });

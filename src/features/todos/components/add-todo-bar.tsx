@@ -4,6 +4,7 @@ import { Pressable, TextInput, View } from 'react-native';
 
 import { useTheme } from '@/shared/hooks/use-theme';
 import { Choices } from '@/shared/ui/choices';
+import { TimeField } from '@/shared/ui/time-field';
 
 import { dueOptions, MAX_TITLE_LENGTH, type NewTodo } from '../domain/todo';
 import type { Person } from '../hooks/use-todo-list';
@@ -24,12 +25,14 @@ export function AddTodoBar({ today, people, onAdd }: Readonly<Props>) {
   const [title, setTitle] = useState('');
   const [who, setWho] = useState(me.id);
   const [dueDate, setDueDate] = useState<string | null>(today);
+  const [dueTime, setDueTime] = useState<string | null>(null);
 
   const submit = () => {
     if (title.trim()) {
       const assignees = who === 'both' ? people.map(({ id }) => id) : [who];
-      onAdd({ title: title.trim(), assignees, dueDate });
+      onAdd({ title: title.trim(), assignees, dueDate, dueTime: dueDate ? dueTime : null });
       setTitle('');
+      setDueTime(null);
     }
   };
 
@@ -57,6 +60,11 @@ export function AddTodoBar({ today, people, onAdd }: Readonly<Props>) {
             value={dueDate}
             variant="chips"
           />
+          {dueDate ? (
+            <View className="px-5">
+              <TimeField onChange={setDueTime} value={dueTime} />
+            </View>
+          ) : null}
         </>
       ) : null}
       <View className="mx-5 h-14 flex-row items-center gap-2 rounded-card border border-border bg-surface pl-4 pr-1.5">

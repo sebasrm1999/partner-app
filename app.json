@@ -62,7 +62,8 @@
           "photosPermission": "Partner App usa tus fotos para compartirlas con tu pareja.",
           "cameraPermission": "Partner App usa la cámara para tomar fotos y compartirlas."
         }
-      ]
+      ],
+      "@react-native-community/datetimepicker"
     ],
     "experiments": {
       "typedRoutes": true,

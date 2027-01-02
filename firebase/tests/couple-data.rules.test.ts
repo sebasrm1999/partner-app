@@ -99,7 +99,13 @@ describe('expenses', () => {
 });
 
 describe('todos', () => {
-  const todo = { title: 'Pagar la luz', assignees: [ANA], dueDate: '2026-12-29', done: false };
+  const todo = {
+    title: 'Pagar la luz',
+    assignees: [ANA],
+    dueDate: '2026-12-29',
+    dueTime: '19:00',
+    done: false,
+  };
   const ref = (uid: string) => doc(dbAs(env, uid), path('todos/1'));
   const create = (uid: string, change: object = {}) =>
     setDoc(ref(uid), { ...todo, createdAt: serverTimestamp(), ...change });
@@ -111,14 +117,20 @@ describe('todos', () => {
     const seenByBeto = jest.fn();
     const stop = beto.onTodosChange(COUPLE, seenByBeto, jest.fn());
 
-    await ana.add(COUPLE, { title: 'Limpiar', assignees: [ANA, BETO], dueDate: null });
+    await ana.add(COUPLE, {
+      title: 'Limpiar',
+      assignees: [ANA, BETO],
+      dueDate: '2026-12-30',
+      dueTime: '09:30',
+    });
     await waitUntil(() => seenByBeto.mock.lastCall?.[0].length === 1);
     const [saved] = seenByBeto.mock.lastCall?.[0] ?? [];
     expect(saved).toEqual({
       id: expect.any(String),
       title: 'Limpiar',
       assignees: [ANA, BETO],
-      dueDate: null,
+      dueDate: '2026-12-30',
+      dueTime: '09:30',
       done: false,
       createdAt: expect.any(Date),
     });
@@ -145,11 +157,26 @@ describe('todos', () => {
     ['someone outside the couple', { assignees: [ANA, EVA] }],
     ['the same person twice', { assignees: [ANA, ANA] }],
     ['a date in another format', { dueDate: '29/12/2026' }],
+    ['a time in another format', { dueTime: '7:00 pm' }],
+    ['an impossible time', { dueTime: '25:00' }],
+    ['a time without a date', { dueDate: null }],
     ['a done that is not a boolean', { done: 'yes' }],
     ['a made-up creation date', { createdAt: hoursFromNow(-5) }],
     ['an unknown field', { hacked: true }],
   ])('rejects a todo with %s', async (_name, change) => {
     await assertFails(create(ANA, change));
+  });
+
+  it('reads and changes the ones saved before they had a time', async () => {
+    const { dueTime: _, ...old } = todo;
+    await assertSucceeds(setDoc(ref(ANA), { ...old, createdAt: serverTimestamp() }));
+    await assertSucceeds(updateDoc(ref(ANA), { done: true }));
+    const onChange = jest.fn();
+    const db = dbAs(env, ANA);
+    const stop = createFirestoreTodoRepository(() => db).onTodosChange(COUPLE, onChange, jest.fn());
+    await waitUntil(() => onChange.mock.lastCall?.[0].length === 1);
+    expect(onChange.mock.lastCall?.[0][0].dueTime).toBeNull();
+    stop();
   });
 
   it('validates the changes too, and keeps the creation date', async () => {

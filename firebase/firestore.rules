@@ -55,13 +55,17 @@ service cloud.firestore {
       match /todos/{todoId} {
         function isValidTodo(todo) {
           let members = get(coupleRef(coupleId)).data.members;
-          return todo.keys().hasOnly(['title', 'assignees', 'dueDate', 'done', 'createdAt'])
+          return todo.keys().hasOnly(['title', 'assignees', 'dueDate', 'dueTime', 'done', 'createdAt'])
             && todo.title is string && todo.title.trim().size() > 0 && todo.title.size() <= 200
             && todo.assignees is list && todo.assignees.size() > 0
             && todo.assignees.size() == todo.assignees.toSet().size()
             && members.hasAll(todo.assignees)
             && (todo.dueDate == null
               || (todo.dueDate is string && todo.dueDate.matches('^\\d{4}-\\d{2}-\\d{2}$')))
+            // Optional, because the first ones were saved without it.
+            && (todo.get('dueTime', null) == null
+              || (todo.dueDate != null && todo.dueTime is string
+                && todo.dueTime.matches('^([01]\\d|2[0-3]):[0-5]\\d$')))
             && todo.done is bool;
         }
 

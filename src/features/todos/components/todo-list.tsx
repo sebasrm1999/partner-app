@@ -8,6 +8,7 @@ import { Avatar } from '@/shared/ui/avatar';
 import { CheckRow } from '@/shared/ui/check-row';
 import { Choices } from '@/shared/ui/choices';
 import { FormError } from '@/shared/ui/form-error';
+import { SwipeToDelete } from '@/shared/ui/swipe-to-delete';
 
 import { type Person, type TodoItem, useTodoList } from '../hooks/use-todo-list';
 import { AddTodoBar } from './add-todo-bar';
@@ -53,7 +54,7 @@ export function TodoList({ coupleId, me, partner }: Readonly<Props>) {
       ) : null}
       <SectionList
         // NativeWind has no classes for SectionList.
-        contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 16 }}
+        contentContainerStyle={{ paddingBottom: 16 }}
         initialNumToRender={20}
         keyboardShouldPersistTaps="handled"
         keyExtractor={({ id }) => id}
@@ -65,24 +66,31 @@ export function TodoList({ coupleId, me, partner }: Readonly<Props>) {
           />
         }
         renderItem={({ item }) => (
-          <CheckRow
-            accessibilityDetail={item.people.map(({ name }) => name).join(' y ')}
-            checked={item.done}
-            note={item.note}
-            onRemove={() => confirmRemove(item)}
-            onToggle={() => list.setDone(item.id, !item.done)}
-            title={item.title}
-            trailing={
-              <View className="flex-row -space-x-1">
-                {item.people.map(({ id, name }) => (
-                  <Avatar isMe={id === me.id} key={id} name={name} />
-                ))}
-              </View>
-            }
-          />
+          <SwipeToDelete onDelete={() => confirmRemove(item)}>
+            <CheckRow
+              accessibilityDetail={item.people.map(({ name }) => name).join(' y ')}
+              checked={item.done}
+              note={item.note}
+              onRemove={() => confirmRemove(item)}
+              onToggle={() => list.setDone(item.id, !item.done)}
+              title={item.title}
+              trailing={
+                <View className="flex-row -space-x-1">
+                  {item.people.map(({ id, name }) => (
+                    <Avatar isMe={id === me.id} key={id} name={name} />
+                  ))}
+                </View>
+              }
+            />
+          </SwipeToDelete>
         )}
         renderSectionHeader={({ section }) => (
-          <AppText accessibilityRole="header" className="pb-1 pt-4" tone="muted" variant="label">
+          <AppText
+            accessibilityRole="header"
+            className="px-5 pb-1 pt-4"
+            tone="muted"
+            variant="label"
+          >
             {section.title}
           </AppText>
         )}
@@ -108,13 +116,13 @@ function ListMessage({ isLoading, isUnavailable, isEmpty }: Readonly<MessageProp
   }
   if (isUnavailable) {
     return (
-      <AppText className="mt-10" tone="muted">
+      <AppText className="mt-10 px-5" tone="muted">
         No hay conexión. La lista aparecerá en cuanto vuelva.
       </AppText>
     );
   }
   return (
-    <View className="mt-10 gap-1">
+    <View className="mt-10 gap-1 px-5">
       <AppText variant="heading">{isEmpty ? 'Todo en orden' : 'Nada por aquí'}</AppText>
       <AppText tone="muted">
         {isEmpty ? 'Agrega abajo lo primero que tengan que hacer.' : 'Prueba con otro filtro.'}

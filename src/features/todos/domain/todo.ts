@@ -8,11 +8,13 @@ export type Todo = {
   assignees: string[];
   /** YYYY-MM-DD, or null without a date. */
   dueDate: string | null;
+  /** HH:mm, only with a date. Null when any time of the day is fine. */
+  dueTime: string | null;
   done: boolean;
   createdAt: Date;
 };
 
-export type NewTodo = Pick<Todo, 'title' | 'assignees' | 'dueDate'>;
+export type NewTodo = Pick<Todo, 'title' | 'assignees' | 'dueDate' | 'dueTime'>;
 
 /** The security rules reject longer ones. */
 export const MAX_TITLE_LENGTH = 200;
@@ -47,12 +49,15 @@ function groupOf({ dueDate, done }: Todo, today: string): Group {
   return days < DAYS_IN_WEEK ? 'Esta semana' : 'Más adelante';
 }
 
-const byDateAndAge = (a: Todo, b: Todo) =>
-  (a.dueDate ?? '').localeCompare(b.dueDate ?? '') || a.createdAt.getTime() - b.createdAt.getTime();
+/** Within a day, the ones without a time go last. */
+const dueKey = ({ dueDate, dueTime }: Todo) => `${dueDate ?? ''} ${dueTime ?? '99:99'}`;
+
+const byDueAndAge = (a: Todo, b: Todo) =>
+  dueKey(a).localeCompare(dueKey(b)) || a.createdAt.getTime() - b.createdAt.getTime();
 
 /** Sections of the list, in order and without empty ones. */
 export function groupTodos(todos: Todo[], today: string): { title: Group; todos: Todo[] }[] {
-  const sorted = [...todos].sort(byDateAndAge);
+  const sorted = [...todos].sort(byDueAndAge);
   return GROUPS.map((title) => ({
     title,
     todos: sorted.filter((todo) => groupOf(todo, today) === title),
@@ -64,10 +69,18 @@ export function filterTodos(todos: Todo[], userId: string | null): Todo[] {
   return userId ? todos.filter(({ assignees }) => assignees.includes(userId)) : todos;
 }
 
-export function describeDue(dueDate: string | null, today: string): string {
+export function describeDue(
+  { dueDate, dueTime }: Pick<Todo, 'dueDate' | 'dueTime'>,
+  today: string,
+): string {
   if (!dueDate) {
     return '';
   }
+  const day = describeDay(dueDate, today);
+  return dueTime ? `${day} · ${dueTime}` : day;
+}
+
+function describeDay(dueDate: string, today: string): string {
   const days = daysUntil(dueDate, today);
   const longDate = format(parseISO(dueDate), "d 'de' MMMM", { locale: es });
   if (days < 0) {

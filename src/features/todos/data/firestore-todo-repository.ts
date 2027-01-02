@@ -17,10 +17,19 @@ import type { TodoRepository } from './todo-repository';
 
 function toTodo(snapshot: QueryDocumentSnapshot<DocumentData>): Todo {
   // The server sets the date, so a todo just added has only an estimate.
-  const { title, assignees, dueDate, done, createdAt } = snapshot.data({
+  const { title, assignees, dueDate, dueTime, done, createdAt } = snapshot.data({
     serverTimestamps: 'estimate',
   });
-  return { id: snapshot.id, title, assignees, dueDate, done, createdAt: createdAt.toDate() };
+  return {
+    id: snapshot.id,
+    title,
+    assignees,
+    dueDate,
+    // The first ones were saved without this field.
+    dueTime: dueTime ?? null,
+    done,
+    createdAt: createdAt.toDate(),
+  };
 }
 
 export function createFirestoreTodoRepository(getDb: () => Firestore): TodoRepository {
@@ -34,11 +43,12 @@ export function createFirestoreTodoRepository(getDb: () => Firestore): TodoRepos
         onUnavailable,
       );
     },
-    async add(coupleId, { title, assignees, dueDate }) {
+    async add(coupleId, { title, assignees, dueDate, dueTime }) {
       await addDoc(todos(coupleId), {
         title,
         assignees,
         dueDate,
+        dueTime,
         done: false,
         createdAt: serverTimestamp(),
       });
