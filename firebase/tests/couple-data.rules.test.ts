@@ -3,9 +3,19 @@ import {
   assertSucceeds,
   type RulesTestEnvironment,
 } from '@firebase/rules-unit-testing';
-import { collection, deleteDoc, doc, getDoc, getDocs, setDoc, updateDoc } from 'firebase/firestore';
+import {
+  collection,
+  deleteDoc,
+  doc,
+  getDoc,
+  getDocs,
+  serverTimestamp,
+  setDoc,
+  updateDoc,
+} from 'firebase/firestore';
 
 import { createFirestoreExpenseRepository } from '@/features/budget/data/firestore-expense-repository';
+import { createFirestoreTodoRepository } from '@/features/todos/data/firestore-todo-repository';
 
 import {
   ANA,
@@ -15,8 +25,10 @@ import {
   dbAs,
   dbSignedOut,
   EVA,
+  hoursFromNow,
   seed,
   seedLinkedCouple,
+  waitUntil,
 } from './test-env';
 
 const path = (rest: string) => `couples/${COUPLE}/${rest}`;
@@ -32,7 +44,7 @@ beforeEach(async () => {
 });
 afterAll(() => env.cleanup());
 
-const SHARED = ['budgets', 'todos', 'shoppingItems', 'meals', 'events', 'trips'];
+const SHARED = ['budgets', 'shoppingItems', 'meals', 'events', 'trips'];
 
 describe.each(SHARED)('shared collection: %s', (name) => {
   it('lets both members read and write', async () => {
@@ -83,6 +95,95 @@ describe('expenses', () => {
     ['unknown field', { hacked: true }],
   ])('rejects an expense with %s', async (_name, change) => {
     await assertFails(save(ANA, { ...expense, ...change }));
+  });
+});
+
+describe('todos', () => {
+  const todo = {
+    title: 'Pagar la luz',
+    assignees: [ANA],
+    dueDate: '2026-12-29',
+    dueTime: '19:00',
+    done: false,
+  };
+  const ref = (uid: string) => doc(dbAs(env, uid), path('todos/1'));
+  const create = (uid: string, change: object = {}) =>
+    setDoc(ref(uid), { ...todo, createdAt: serverTimestamp(), ...change });
+
+  it('works with the repository the app uses, for both', async () => {
+    const ana = createFirestoreTodoRepository(() => dbAs(env, ANA));
+    const betoDb = dbAs(env, BETO);
+    const beto = createFirestoreTodoRepository(() => betoDb);
+    const seenByBeto = jest.fn();
+    const stop = beto.onTodosChange(COUPLE, seenByBeto, jest.fn());
+
+    await ana.add(COUPLE, {
+      title: 'Limpiar',
+      assignees: [ANA, BETO],
+      dueDate: '2026-12-30',
+      dueTime: '09:30',
+    });
+    await waitUntil(() => seenByBeto.mock.lastCall?.[0].length === 1);
+    const [saved] = seenByBeto.mock.lastCall?.[0] ?? [];
+    expect(saved).toEqual({
+      id: expect.any(String),
+      title: 'Limpiar',
+      assignees: [ANA, BETO],
+      dueDate: '2026-12-30',
+      dueTime: '09:30',
+      done: false,
+      createdAt: expect.any(Date),
+    });
+
+    await beto.setDone(COUPLE, saved.id, true);
+    await waitUntil(() => seenByBeto.mock.lastCall?.[0][0].done);
+    await ana.remove(COUPLE, saved.id);
+    await waitUntil(() => seenByBeto.mock.lastCall?.[0].length === 0);
+    stop();
+  });
+
+  it('rejects people outside the couple', async () => {
+    await assertSucceeds(create(ANA));
+    await assertFails(getDoc(ref(EVA)));
+    await assertFails(updateDoc(ref(EVA), { done: true }));
+    await assertFails(deleteDoc(ref(EVA)));
+    await assertFails(getDoc(doc(dbSignedOut(env), path('todos/1'))));
+  });
+
+  it.each([
+    ['a blank title', { title: '   ' }],
+    ['a title that is too long', { title: 'x'.repeat(201) }],
+    ['nobody to do it', { assignees: [] }],
+    ['someone outside the couple', { assignees: [ANA, EVA] }],
+    ['the same person twice', { assignees: [ANA, ANA] }],
+    ['a date in another format', { dueDate: '29/12/2026' }],
+    ['a time in another format', { dueTime: '7:00 pm' }],
+    ['an impossible time', { dueTime: '25:00' }],
+    ['a time without a date', { dueDate: null }],
+    ['a done that is not a boolean', { done: 'yes' }],
+    ['a made-up creation date', { createdAt: hoursFromNow(-5) }],
+    ['an unknown field', { hacked: true }],
+  ])('rejects a todo with %s', async (_name, change) => {
+    await assertFails(create(ANA, change));
+  });
+
+  it('reads and changes the ones saved before they had a time', async () => {
+    const { dueTime: _, ...old } = todo;
+    await assertSucceeds(setDoc(ref(ANA), { ...old, createdAt: serverTimestamp() }));
+    await assertSucceeds(updateDoc(ref(ANA), { done: true }));
+    const onChange = jest.fn();
+    const db = dbAs(env, ANA);
+    const stop = createFirestoreTodoRepository(() => db).onTodosChange(COUPLE, onChange, jest.fn());
+    await waitUntil(() => onChange.mock.lastCall?.[0].length === 1);
+    expect(onChange.mock.lastCall?.[0][0].dueTime).toBeNull();
+    stop();
+  });
+
+  it('validates the changes too, and keeps the creation date', async () => {
+    await assertSucceeds(create(ANA));
+    await assertSucceeds(updateDoc(ref(BETO), { done: true }));
+    await assertFails(updateDoc(ref(BETO), { title: '' }));
+    await assertFails(updateDoc(ref(BETO), { createdAt: serverTimestamp() }));
   });
 });
 

@@ -7,3 +7,4 @@ export { CoupleRepositoryProvider } from './data/couple-repository-context';
 export { createFirestoreCoupleRepository } from './data/firestore-couple-repository';
 export type { Couple, CoupleState } from './domain/couple';
 export { CoupleProvider, useCouple } from './hooks/couple-provider';
+export { usePartner } from './hooks/use-partner';

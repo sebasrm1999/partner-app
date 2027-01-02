@@ -6,6 +6,7 @@ import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useColorScheme } from 'react-native';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { KeyboardProvider } from 'react-native-keyboard-controller';
 
 import { useSession } from '@/features/auth';
@@ -78,9 +79,11 @@ export default function RootLayout() {
           {/* The app draws behind both bars; this only picks the color of their icons. */}
           <StatusBar style="auto" />
           <NavigationBar style="auto" />
-          <KeyboardProvider>
-            <RootNavigator />
-          </KeyboardProvider>
+          <GestureHandlerRootView style={{ flex: 1 }}>
+            <KeyboardProvider>
+              <RootNavigator />
+            </KeyboardProvider>
+          </GestureHandlerRootView>
         </ThemeProvider>
       </PaletteProvider>
     </AppProviders>

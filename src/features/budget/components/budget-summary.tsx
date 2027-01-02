@@ -1,5 +1,6 @@
-import { ThemedText } from '@/shared/ui/themed-text';
-import { ThemedView } from '@/shared/ui/themed-view';
+import { View } from 'react-native';
+
+import { AppText } from '@/shared/ui/app-text';
 
 import { useBudgetSummary } from '../hooks/use-budget-summary';
 
@@ -10,18 +11,18 @@ export function BudgetSummary({ coupleId, monthlyLimit }: Readonly<Props>) {
   const summary = useBudgetSummary(coupleId, monthlyLimit);
 
   if (summary.status === 'loading') {
-    return <ThemedText>Cargando presupuesto…</ThemedText>;
+    return <AppText>Cargando presupuesto…</AppText>;
   }
   if (summary.status === 'error') {
-    return <ThemedText>No se pudo cargar el presupuesto</ThemedText>;
+    return <AppText>No se pudo cargar el presupuesto</AppText>;
   }
 
   return (
-    <ThemedView>
-      <ThemedText>
+    <View>
+      <AppText>
         Te quedan ${summary.left} de ${summary.limit}
-      </ThemedText>
-      {summary.exceeded && <ThemedText>Se pasaron del presupuesto</ThemedText>}
-    </ThemedView>
+      </AppText>
+      {summary.exceeded && <AppText>Se pasaron del presupuesto</AppText>}
+    </View>
   );
 }

@@ -9,3 +9,21 @@ jest.mock('@react-native-async-storage/async-storage', () =>
 jest.mock('react-native-keyboard-controller', () =>
   jest.requireActual('react-native-keyboard-controller/jest'),
 );
+
+// The time picker is native too. Tests only need its props.
+jest.mock('@react-native-community/datetimepicker', () => {
+  const { View } = jest.requireActual('react-native');
+  return { __esModule: true, default: View };
+});
+
+// A swipe depends on the measured width of the row, and nothing is measured in Jest.
+// Tests fire `swipeableWillOpen` instead.
+jest.mock('react-native-gesture-handler/ReanimatedSwipeable', () => {
+  const { createElement, useImperativeHandle } = jest.requireActual('react');
+  const { View } = jest.requireActual('react-native');
+  const Swipeable = ({ ref, ...props }: { ref?: unknown }) => {
+    useImperativeHandle(ref, () => ({ close: jest.fn() }));
+    return createElement(View, props);
+  };
+  return { __esModule: true, default: Swipeable };
+});

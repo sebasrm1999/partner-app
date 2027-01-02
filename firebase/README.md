@@ -13,7 +13,7 @@ couples/{coupleId}
 
   expenses/{id}                 # amount, category, paidBy, date (YYYY-MM-DD)
   budgets/{id}
-  todos/{id}
+  todos/{id}                    # title, assignees (uids), dueDate (YYYY-MM-DD o null), dueTime (HH:mm o null), done, createdAt
   shoppingItems/{id}
   meals/{id}                    # menú semanal
   events/{id}                   # calendario
@@ -36,7 +36,7 @@ Las reglas comprueban que el código exista, sea de esa pareja y no haya vencido
 
 - **Cerrado por defecto:** una colección que no está en las reglas no se puede leer ni escribir.
 - **Vault cerrado:** los documentos personales (pasaporte, CURP) se abren en el Sprint 5, cuando se decida cómo cifrarlos.
-- **Validación por módulo:** `expenses` valida sus campos. Las demás solo revisan la membresía; cada módulo agrega su validación (con tests) al construirse.
+- **Validación por módulo:** `expenses` y `todos` validan sus campos. Las demás solo revisan la membresía; cada módulo agrega su validación (con tests) al construirse.
 - **Pendiente:** salir de una pareja o borrarla está bloqueado hasta definir qué pasa con los datos.
 
 ## Tests
