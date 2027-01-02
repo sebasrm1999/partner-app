@@ -1,4 +1,5 @@
-import type { NewTodo, Todo } from '../domain/todo';
+import type { Tag } from '../domain/tag';
+import type { NewTodo, Todo, TodoDetails } from '../domain/todo';
 
 /**
  * What the todos feature needs from storage. Tests use the in-memory version.
@@ -16,6 +17,19 @@ export interface TodoRepository {
     onUnavailable: () => void,
   ): () => void;
   add(coupleId: string, todo: NewTodo): Promise<void>;
+  update(coupleId: string, todoId: string, changes: Partial<TodoDetails>): Promise<void>;
   setDone(coupleId: string, todoId: string, done: boolean): Promise<void>;
   remove(coupleId: string, todoId: string): Promise<void>;
+
+  /** Same as `onTodosChange`, for the tags of the couple. */
+  onTagsChange(
+    coupleId: string,
+    onChange: (tags: Tag[]) => void,
+    onUnavailable: () => void,
+  ): () => void;
+  /** Gives the id right away, so the new tag can be used before the server has it. */
+  addTag(coupleId: string, name: string): { id: string; saved: Promise<void> };
+  renameTag(coupleId: string, tagId: string, name: string): Promise<void>;
+  /** The todos that had it keep an id that no longer exists. */
+  removeTag(coupleId: string, tagId: string): Promise<void>;
 }

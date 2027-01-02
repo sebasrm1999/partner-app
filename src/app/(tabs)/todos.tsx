@@ -24,6 +24,7 @@ export default function TodosScreen() {
           <TodoList
             coupleId={couple.couple.id}
             me={{ id: session.user.id, name: session.user.name }}
+            onOpen={(id) => router.push({ pathname: '/todo/[id]', params: { id } })}
             partner={partner}
           />
         ) : (

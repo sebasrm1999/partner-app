@@ -11,6 +11,8 @@ Pendientes de la pareja, en tiempo real. Sigue la estructura de `src/features/bu
 - **La fecha es un día (`YYYY-MM-DD`), no un instante.** "Hoy" es el mismo día para los dos aunque estén en zonas horarias distintas.
 - **La lista no espera al servidor.** Firestore muestra el cambio al momento, también sin conexión; solo avisa si el servidor lo rechaza.
 - **La hora es opcional y es la del reloj de cada quien.** Un pendiente de hoy sigue en "Hoy" aunque ya pasara su hora.
-- **Se eligen los próximos 7 días o sin fecha.** El selector de cualquier fecha llega con los recordatorios.
+- **Al agregar se eligen los próximos 7 días o sin fecha.** Cualquier otro día se pone en el detalle.
 - **Lo hecho de días pasados se junta al final**, en "Hechos". Se borra deslizando a la izquierda, con confirmación.
+- **El detalle guarda solo lo que cambiaste**, para no deshacer lo que tu pareja edite mientras tanto.
+- **Las etiquetas son de la pareja y viven aparte** (`tags`). El pendiente guarda su id: al cambiarle el nombre se actualiza en todos, y al borrarla deja de verse sin tocar los pendientes.
 - **Límite conocido:** si alguien crea pendientes solo y después se une con el código de su pareja, esos pendientes se quedan en su pareja anterior y ya no los ve.

@@ -1,4 +1,12 @@
-import { describeDue, dueOptions, filterTodos, groupTodos, type Todo } from './todo';
+import {
+  describeDate,
+  describeDue,
+  dueOptions,
+  filterTodos,
+  groupTodos,
+  type Todo,
+  todoChanges,
+} from './todo';
 
 // A Tuesday.
 const TODAY = '2026-12-29';
@@ -9,6 +17,9 @@ const todo = (id: string, changes: Partial<Todo> = {}): Todo => ({
   assignees: ['ana'],
   dueDate: null,
   dueTime: null,
+  description: '',
+  priority: 'medium',
+  tagIds: [],
   done: false,
   createdAt: new Date(2026, 11, 1),
   ...changes,
@@ -122,4 +133,28 @@ it('offers the next 7 days, or no date', () => {
     { value: '2027-01-04', label: 'Lunes' },
     { value: null, label: 'Sin fecha' },
   ]);
+});
+
+it.each([
+  [TODAY, 'Hoy'],
+  ['2026-12-30', 'Mañana'],
+  ['2026-12-28', '28 de diciembre'],
+  ['2027-01-20', '20 de enero de 2027'],
+])('names the day %p as %p', (date, text) => {
+  expect(describeDate(date, TODAY)).toBe(text);
+});
+
+describe('todoChanges', () => {
+  const saved = todo('1', { title: 'Cenar', dueDate: TODAY, tagIds: ['a'] });
+
+  it('has only what changed, so it does not undo what the partner edits meanwhile', () => {
+    expect(todoChanges(saved, { ...saved, title: 'Cenar fuera', tagIds: ['a', 'b'] })).toEqual({
+      title: 'Cenar fuera',
+      tagIds: ['a', 'b'],
+    });
+  });
+
+  it('is null without changes', () => {
+    expect(todoChanges(saved, { ...saved, tagIds: ['a'] })).toBeNull();
+  });
 });

@@ -48,6 +48,8 @@ function RootNavigator() {
           {/* A new user starts by inviting; the tabs open once there is a code to wait for. */}
           <Stack.Protected guard={couple.status !== 'none'} redirectTo="invite">
             <Stack.Screen name="(tabs)" />
+            <Stack.Screen name="todo/[id]" />
+            <Stack.Screen name="tags" />
           </Stack.Protected>
           <Stack.Protected guard={couple.status !== 'linked'} redirectTo="(tabs)">
             <Stack.Screen name="invite" />

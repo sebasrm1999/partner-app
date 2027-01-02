@@ -1,6 +1,8 @@
 import { addDays, differenceInCalendarDays, format, parseISO } from 'date-fns';
 import { es } from 'date-fns/locale';
 
+export type Priority = 'low' | 'medium' | 'high';
+
 export type Todo = {
   id: string;
   title: string;
@@ -10,14 +12,22 @@ export type Todo = {
   dueDate: string | null;
   /** HH:mm, only with a date. Null when any time of the day is fine. */
   dueTime: string | null;
+  description: string;
+  priority: Priority;
+  /** Can include tags that no longer exist. */
+  tagIds: string[];
   done: boolean;
   createdAt: Date;
 };
 
 export type NewTodo = Pick<Todo, 'title' | 'assignees' | 'dueDate' | 'dueTime'>;
 
+/** What the detail screen edits. */
+export type TodoDetails = NewTodo & Pick<Todo, 'description' | 'priority' | 'tagIds'>;
+
 /** The security rules reject longer ones. */
 export const MAX_TITLE_LENGTH = 200;
+export const MAX_DESCRIPTION_LENGTH = 2000;
 
 const DAYS_IN_WEEK = 7;
 
@@ -98,4 +108,31 @@ export function dueOptions(today: string): { value: string | null; label: string
     return { value, label: ['Hoy', 'Mañana'][index] ?? weekday(value) };
   });
   return [...days, { value: null, label: 'Sin fecha' }];
+}
+
+/** Name of a day, for example in the date field. */
+export function describeDate(date: string, today: string): string {
+  const days = daysUntil(date, today);
+  if (days === 0 || days === 1) {
+    return days === 0 ? 'Hoy' : 'Mañana';
+  }
+  const isThisYear = date.slice(0, 4) === today.slice(0, 4);
+  return format(parseISO(date), isThisYear ? "d 'de' MMMM" : "d 'de' MMMM 'de' yyyy", {
+    locale: es,
+  });
+}
+
+/** Only the fields that changed, or null. The rest may have been edited by the partner. */
+export function todoChanges(saved: TodoDetails, edited: TodoDetails): Partial<TodoDetails> | null {
+  const keys = [
+    'title',
+    'description',
+    'assignees',
+    'dueDate',
+    'dueTime',
+    'priority',
+    'tagIds',
+  ] as const;
+  const changed = keys.filter((key) => String(saved[key]) !== String(edited[key]));
+  return changed.length ? Object.fromEntries(changed.map((key) => [key, edited[key]])) : null;
 }

@@ -13,6 +13,7 @@ const METRICS = {
   frame: { x: 0, y: 0, width: 390, height: 844 },
   insets: { top: 0, left: 0, right: 0, bottom: 0 },
 };
+const onOpen = jest.fn();
 const beto = { id: 'beto', name: 'Beto' };
 
 // Only the date is fake: the rest of the timers must work for real.
@@ -31,7 +32,7 @@ const renderList = (
   render(
     <SafeAreaProvider initialMetrics={METRICS}>
       <TodoRepositoryProvider repository={repository}>
-        <TodoList coupleId={COUPLE} me={ana} partner={partner} />
+        <TodoList coupleId={COUPLE} me={ana} onOpen={onOpen} partner={partner} />
       </TodoRepositoryProvider>
     </SafeAreaProvider>,
   );
@@ -226,10 +227,30 @@ describe('TodoList', () => {
   });
 
   it('tells when a change could not be saved', async () => {
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
     const repository = await createRepository();
     await renderList({ ...repository, setDone: () => Promise.reject(new Error('denied')) });
     await press('checkbox', /^Pagar la luz/);
-    expect(await screen.findByText(/^No se pudo guardar/)).toBeOnTheScreen();
+    expect(alert).toHaveBeenCalledWith('No se pudo guardar', expect.any(String));
+  });
+
+  it('shows the tags and the high priority, and opens the detail', async () => {
+    const repository = createInMemoryTodoRepository();
+    const { id: tagId } = repository.addTag(COUPLE, 'Casa');
+    await repository.add(COUPLE, {
+      title: 'Limpiar',
+      assignees: ['ana'],
+      dueDate: '2026-12-29',
+      dueTime: null,
+    });
+    await repository.update(COUPLE, 'mem-2', { priority: 'high', tagIds: [tagId, 'deleted'] });
+    await renderList(repository);
+    expect(
+      screen.getByRole('checkbox', { name: 'Limpiar, Vence hoy · Casa, Prioridad alta, Ana' }),
+    ).toBeOnTheScreen();
+
+    await press('button', 'Abrir Limpiar');
+    expect(onOpen).toHaveBeenCalledWith('mem-2');
   });
 
   it('does not confuse a failure with having nothing to do', async () => {
