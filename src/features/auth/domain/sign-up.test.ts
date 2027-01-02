@@ -17,6 +17,12 @@ describe('validateSignUp', () => {
     });
   });
 
+  it('rejects a password made only of spaces, because signing in would reject it too', () => {
+    expect(validateSignUp({ ...valid, password: ' '.repeat(10) })).toEqual({
+      password: 'Usa letras, números o símbolos, no solo espacios',
+    });
+  });
+
   it('reports every problem at once', () => {
     expect(Object.keys(validateSignUp({ name: '', email: '', password: '' }))).toEqual([
       'name',
@@ -34,10 +40,17 @@ describe('validateEmail', () => {
     },
   );
 
-  it.each(['', 'ana', 'ana@', 'ana@correo', '@example.com', 'a na@example.com'])(
-    'rejects %p',
-    (email) => {
-      expect(validateEmail(email)).toBe('Escribe un correo válido');
-    },
-  );
+  it.each([
+    '',
+    'ana',
+    'ana@',
+    'ana@correo',
+    '@example.com',
+    'a na@example.com',
+    'a..b@example.com',
+    'ana@example.c',
+    'ana@-example.com',
+  ])('rejects %p', (email) => {
+    expect(validateEmail(email)).toBe('Escribe un correo válido');
+  });
 });

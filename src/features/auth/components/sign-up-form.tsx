@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import { View } from 'react-native';
 
 import { Button } from '@/shared/ui/button';
@@ -9,11 +8,8 @@ import { MIN_PASSWORD_LENGTH } from '../domain/sign-up';
 import { useSignUp } from '../hooks/use-sign-up';
 
 export function SignUpForm() {
-  const [name, setName] = useState('');
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const { signUp, isPending, fieldErrors, errorMessage } = useSignUp();
-  const submit = () => signUp({ name, email, password });
+  const { values, setValue, leaveField, submit, isPending, fieldErrors, errorMessage } =
+    useSignUp();
 
   return (
     <View className="gap-5">
@@ -22,8 +18,9 @@ export function SignUpForm() {
         error={fieldErrors.name}
         hint="Así te verá tu pareja."
         label="Tu nombre"
-        onChangeText={setName}
-        value={name}
+        onBlur={() => leaveField('name')}
+        onChangeText={(text) => setValue('name', text)}
+        value={values.name}
       />
       <TextField
         autoCapitalize="none"
@@ -31,8 +28,9 @@ export function SignUpForm() {
         error={fieldErrors.email}
         keyboardType="email-address"
         label="Correo"
-        onChangeText={setEmail}
-        value={email}
+        onBlur={() => leaveField('email')}
+        onChangeText={(text) => setValue('email', text)}
+        value={values.email}
       />
       <TextField
         autoCapitalize="none"
@@ -40,10 +38,11 @@ export function SignUpForm() {
         error={fieldErrors.password}
         hint={`Mínimo ${MIN_PASSWORD_LENGTH} caracteres.`}
         label="Contraseña"
-        onChangeText={setPassword}
+        onBlur={() => leaveField('password')}
+        onChangeText={(text) => setValue('password', text)}
         onSubmitEditing={submit}
         password
-        value={password}
+        value={values.password}
       />
       <FormError message={errorMessage} />
       <Button

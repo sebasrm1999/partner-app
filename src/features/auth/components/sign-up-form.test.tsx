@@ -1,5 +1,5 @@
 import { QueryClientProvider } from '@tanstack/react-query';
-import { render, screen, userEvent } from '@testing-library/react-native';
+import { fireEvent, render, screen, userEvent } from '@testing-library/react-native';
 
 import { createTestQueryClient } from '@/shared/test-utils/create-test-query-client';
 
@@ -10,14 +10,17 @@ import { SignUpForm } from './sign-up-form';
 
 const password = 'test-password';
 
-async function fillAndSubmit(repository: AuthRepository, name: string, typedPassword = password) {
-  await render(
+const renderForm = (repository: AuthRepository) =>
+  render(
     <QueryClientProvider client={createTestQueryClient()}>
       <AuthRepositoryProvider repository={repository}>
         <SignUpForm />
       </AuthRepositoryProvider>
     </QueryClientProvider>,
   );
+
+async function fillAndSubmit(repository: AuthRepository, name: string, typedPassword = password) {
+  await renderForm(repository);
   const user = userEvent.setup();
   await user.type(screen.getByLabelText('Tu nombre'), name);
   await user.type(screen.getByLabelText('Correo'), ' ana@example.com ');
@@ -52,5 +55,23 @@ describe('SignUpForm', () => {
     ];
     await fillAndSubmit(createInMemoryAuthRepository({ accounts }), 'Ana');
     expect(await screen.findByText('Ya hay una cuenta con ese correo')).toBeOnTheScreen();
+  });
+
+  it('shows the error when leaving a field, and hides it as soon as it is fixed', async () => {
+    await renderForm(createInMemoryAuthRepository());
+    const user = userEvent.setup();
+    const email = screen.getByLabelText('Correo');
+
+    await user.type(email, 'ana@gmail');
+    expect(screen.getByText('Escribe un correo válido')).toBeOnTheScreen();
+
+    await fireEvent.changeText(email, 'ana@gmail.com');
+    expect(screen.queryByText('Escribe un correo válido')).toBeNull();
+  });
+
+  it('does not complain about fields that are still empty', async () => {
+    await renderForm(createInMemoryAuthRepository());
+    await fireEvent(screen.getByLabelText('Correo'), 'blur');
+    expect(screen.queryByRole('alert')).toBeNull();
   });
 });
