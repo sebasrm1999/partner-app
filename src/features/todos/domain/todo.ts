@@ -1,0 +1,88 @@
+import { addDays, differenceInCalendarDays, format, parseISO } from 'date-fns';
+import { es } from 'date-fns/locale';
+
+export type Todo = {
+  id: string;
+  title: string;
+  /** User ids: one of the two, or both. */
+  assignees: string[];
+  /** YYYY-MM-DD, or null without a date. */
+  dueDate: string | null;
+  done: boolean;
+  createdAt: Date;
+};
+
+export type NewTodo = Pick<Todo, 'title' | 'assignees' | 'dueDate'>;
+
+/** The security rules reject longer ones. */
+export const MAX_TITLE_LENGTH = 200;
+
+const DAYS_IN_WEEK = 7;
+
+const GROUPS = ['Atrasados', 'Hoy', 'Esta semana', 'Más adelante', 'Sin fecha', 'Hechos'] as const;
+type Group = (typeof GROUPS)[number];
+
+const daysUntil = (dueDate: string, today: string) =>
+  differenceInCalendarDays(parseISO(dueDate), parseISO(today));
+
+function weekday(date: string): string {
+  const name = format(parseISO(date), 'EEEE', { locale: es });
+  return name.charAt(0).toUpperCase() + name.slice(1);
+}
+
+function groupOf({ dueDate, done }: Todo, today: string): Group {
+  const days = dueDate ? daysUntil(dueDate, today) : null;
+  if (done && (days === null || days < 0)) {
+    return 'Hechos';
+  }
+  if (days === null) {
+    return 'Sin fecha';
+  }
+  if (days < 0) {
+    return 'Atrasados';
+  }
+  if (days === 0) {
+    return 'Hoy';
+  }
+  return days < DAYS_IN_WEEK ? 'Esta semana' : 'Más adelante';
+}
+
+const byDateAndAge = (a: Todo, b: Todo) =>
+  (a.dueDate ?? '').localeCompare(b.dueDate ?? '') || a.createdAt.getTime() - b.createdAt.getTime();
+
+/** Sections of the list, in order and without empty ones. */
+export function groupTodos(todos: Todo[], today: string): { title: Group; todos: Todo[] }[] {
+  const sorted = [...todos].sort(byDateAndAge);
+  return GROUPS.map((title) => ({
+    title,
+    todos: sorted.filter((todo) => groupOf(todo, today) === title),
+  })).filter((group) => group.todos.length > 0);
+}
+
+/** What one person has to do, including what is for both. Null shows everything. */
+export function filterTodos(todos: Todo[], userId: string | null): Todo[] {
+  return userId ? todos.filter(({ assignees }) => assignees.includes(userId)) : todos;
+}
+
+export function describeDue(dueDate: string | null, today: string): string {
+  if (!dueDate) {
+    return '';
+  }
+  const days = daysUntil(dueDate, today);
+  const longDate = format(parseISO(dueDate), "d 'de' MMMM", { locale: es });
+  if (days < 0) {
+    return days === -1 ? 'Venció ayer' : `Venció el ${longDate}`;
+  }
+  if (days < 2) {
+    return days === 0 ? 'Vence hoy' : 'Mañana';
+  }
+  return days < DAYS_IN_WEEK ? weekday(dueDate) : longDate;
+}
+
+export function dueOptions(today: string): { value: string | null; label: string }[] {
+  const days = Array.from({ length: DAYS_IN_WEEK }, (_, index) => {
+    const value = format(addDays(parseISO(today), index), 'yyyy-MM-dd');
+    return { value, label: ['Hoy', 'Mañana'][index] ?? weekday(value) };
+  });
+  return [...days, { value: null, label: 'Sin fecha' }];
+}

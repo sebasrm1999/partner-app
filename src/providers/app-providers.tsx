@@ -14,6 +14,7 @@ import {
   CoupleRepositoryProvider,
   createFirestoreCoupleRepository,
 } from '@/features/couple';
+import { createFirestoreTodoRepository, TodoRepositoryProvider } from '@/features/todos';
 import { getDb, getFirebaseAuth } from '@/shared/lib/firebase';
 import { queryClient } from '@/shared/lib/query-client';
 
@@ -22,6 +23,7 @@ import { queryClient } from '@/shared/lib/query-client';
 const authRepository = createFirebaseAuthRepository(getFirebaseAuth);
 const coupleRepository = createFirestoreCoupleRepository(getDb, getRandomBytes);
 const expenseRepository = createFirestoreExpenseRepository(getDb);
+const todoRepository = createFirestoreTodoRepository(getDb);
 
 /** Connects both features here, so `couple` does not depend on `auth`. */
 function CurrentCoupleProvider({ children }: Readonly<PropsWithChildren>) {
@@ -41,7 +43,9 @@ export function AppProviders({ children }: Readonly<PropsWithChildren>) {
           <CoupleRepositoryProvider repository={coupleRepository}>
             <CurrentCoupleProvider>
               <ExpenseRepositoryProvider repository={expenseRepository}>
-                {children}
+                <TodoRepositoryProvider repository={todoRepository}>
+                  {children}
+                </TodoRepositoryProvider>
               </ExpenseRepositoryProvider>
             </CurrentCoupleProvider>
           </CoupleRepositoryProvider>

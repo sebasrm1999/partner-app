@@ -6,12 +6,12 @@ import { Card } from '@/shared/ui/card';
 import { FormError } from '@/shared/ui/form-error';
 
 import { useCouple } from '../hooks/couple-provider';
-import { usePartnerName } from '../hooks/use-partner-name';
+import { usePartner } from '../hooks/use-partner';
 
 /** Tells if the partner already joined, and offers to invite them if not. */
 export function CoupleCard({ onInvite }: Readonly<{ onInvite: () => void }>) {
   const { status, retry } = useCouple();
-  const partnerName = usePartnerName();
+  const partner = usePartner();
 
   switch (status) {
     case 'loading':
@@ -27,7 +27,7 @@ export function CoupleCard({ onInvite }: Readonly<{ onInvite: () => void }>) {
       return (
         <Card tone="secondary">
           <AppText tone="onPrimary" variant="heading">
-            {`Tú y ${partnerName ?? 'tu pareja'}`}
+            {`Tú y ${partner?.name ?? 'tu pareja'}`}
           </AppText>
           <AppText tone="onPrimary">Ya están vinculados.</AppText>
         </Card>

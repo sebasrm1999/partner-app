@@ -3,8 +3,8 @@ import { useEffect, useState } from 'react';
 import { useCoupleRepository } from '../data/couple-repository-context';
 import { useCouple } from './couple-provider';
 
-/** Null until the partner is linked and their phone has saved the name. */
-export function usePartnerName(): string | null {
+/** Null until they are linked. The name stays null until their phone has saved it. */
+export function usePartner(): { id: string; name: string | null } | null {
   const repository = useCoupleRepository();
   const couple = useCouple();
   const [name, setName] = useState<string | null>(null);
@@ -20,5 +20,5 @@ export function usePartnerName(): string | null {
     return repository.onNameChange(coupleId, partnerId, setName);
   }, [repository, coupleId, partnerId]);
 
-  return partnerId ? name : null;
+  return partnerId ? { id: partnerId, name } : null;
 }

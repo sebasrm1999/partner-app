@@ -65,7 +65,7 @@ function openApp(savedUser: User | null) {
     _layout: RootLayout,
     '(tabs)/_layout': () => <Slot />,
     '(tabs)/index': HomeScreen,
-    '(tabs)/explore': () => <Text>Explorar</Text>,
+    '(tabs)/todos': () => <Text>Pendientes</Text>,
     'sign-in': SignInScreen,
     'sign-up': SignUpScreen,
     'reset-password': ResetPasswordScreen,

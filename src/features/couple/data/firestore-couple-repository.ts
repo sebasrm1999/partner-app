@@ -17,6 +17,8 @@ import {
   where,
 } from 'firebase/firestore';
 
+import { onKnownSnapshot } from '@/shared/lib/on-known-snapshot';
+
 import { type Couple, JoinError } from '../domain/couple';
 import { INVITE_CODE_LENGTH, INVITE_HOURS, inviteCodeFrom } from '../domain/invite';
 import type { CoupleRepository } from './couple-repository';
@@ -66,20 +68,9 @@ export function createFirestoreCoupleRepository(
         collection(getDb(), 'couples'),
         where('members', 'array-contains', userId),
       );
-      let isConfirmed = false;
-
-      return onSnapshot(
+      return onKnownSnapshot(
         mine,
-        { includeMetadataChanges: true },
-        (snapshot) => {
-          isConfirmed ||= !snapshot.metadata.fromCache;
-          if (isConfirmed || !snapshot.empty) {
-            onChange(snapshot.docs.map(toCouple));
-          } else {
-            // Nothing in the cache and no answer from the server: we don't know yet.
-            onUnavailable();
-          }
-        },
+        (snapshot) => onChange(snapshot.docs.map(toCouple)),
         onUnavailable,
       );
     },

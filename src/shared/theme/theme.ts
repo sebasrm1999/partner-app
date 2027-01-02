@@ -15,6 +15,8 @@ export const Colors = {
     backgroundElement: rgb(palette.light.surface),
     backgroundSelected: rgb(palette.light['surface-selected']),
     textSecondary: rgb(palette.light['text-muted']),
+    primaryStrong: rgb(palette.light['primary-strong']),
+    onPrimary: rgb(palette.light['on-primary']),
   },
   dark: {
     text: rgb(palette.dark.text),
@@ -22,6 +24,8 @@ export const Colors = {
     backgroundElement: rgb(palette.dark.surface),
     backgroundSelected: rgb(palette.dark['surface-selected']),
     textSecondary: rgb(palette.dark['text-muted']),
+    primaryStrong: rgb(palette.dark['primary-strong']),
+    onPrimary: rgb(palette.dark['on-primary']),
   },
 } as const;
 

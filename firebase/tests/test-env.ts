@@ -41,3 +41,10 @@ export async function seed(env: RulesTestEnvironment, docs: Record<string, objec
 
 export const seedLinkedCouple = (env: RulesTestEnvironment) =>
   seed(env, { [`couples/${COUPLE}`]: { members: [ANA, BETO], createdAt: hoursFromNow(-1) } });
+
+/** Real-time updates arrive on their own. Jest's timeout stops it if they never do. */
+export async function waitUntil(condition: () => unknown) {
+  while (!condition()) {
+    await new Promise((resolve) => setTimeout(resolve, 20));
+  }
+}
