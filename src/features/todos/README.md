@@ -12,5 +12,5 @@ Pendientes de la pareja, en tiempo real. Sigue la estructura de `src/features/bu
 - **La lista no espera al servidor.** Firestore muestra el cambio al momento, también sin conexión; solo avisa si el servidor lo rechaza.
 - **La hora es opcional y es la del reloj de cada quien.** Un pendiente de hoy sigue en "Hoy" aunque ya pasara su hora.
 - **Se eligen los próximos 7 días o sin fecha.** El selector de cualquier fecha llega con los recordatorios.
-- **Lo hecho de días pasados se junta al final**, en "Hechos". Se borra deslizando a la derecha, con confirmación.
+- **Lo hecho de días pasados se junta al final**, en "Hechos". Se borra deslizando a la izquierda, con confirmación.
 - **Límite conocido:** si alguien crea pendientes solo y después se une con el código de su pareja, esos pendientes se quedan en su pareja anterior y ya no los ve.

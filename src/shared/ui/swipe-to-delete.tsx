@@ -8,7 +8,7 @@ import { useTheme } from '@/shared/hooks/use-theme';
 type Props = PropsWithChildren<{ onDelete: () => void }>;
 
 /**
- * Row that is deleted by swiping it to the right. It goes back to its place, so `onDelete`
+ * Row that is deleted by swiping it to the left. It goes back to its place, so `onDelete`
  * can ask first. Screen readers can't swipe: give them another way.
  */
 export function SwipeToDelete({ onDelete, children }: Readonly<Props>) {
@@ -21,9 +21,9 @@ export function SwipeToDelete({ onDelete, children }: Readonly<Props>) {
         row.current?.close();
         onDelete();
       }}
-      overshootLeft={false}
+      overshootRight={false}
       ref={row}
-      renderLeftActions={() => (
+      renderRightActions={() => (
         <View className="w-24 items-center justify-center bg-danger">
           <SymbolView
             name={{ ios: 'trash', android: 'delete', web: 'delete' }}

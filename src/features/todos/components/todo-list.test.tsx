@@ -145,10 +145,10 @@ describe('TodoList', () => {
     ).toBeOnTheScreen();
   });
 
-  it('asks before deleting when a row is swiped to the right', async () => {
+  it('asks before deleting when a row is swiped to the left', async () => {
     const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
     await renderList(await createRepository());
-    await fireEvent(screen.getByText('Pagar la luz'), 'swipeableWillOpen', 'right');
+    await fireEvent(screen.getByText('Pagar la luz'), 'swipeableWillOpen', 'left');
     expect(screen.getByText('Pagar la luz')).toBeOnTheScreen();
 
     const confirm = alert.mock.calls[0][2]?.find(({ style }) => style === 'destructive');
