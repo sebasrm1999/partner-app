@@ -1,4 +1,4 @@
-import { addDays, differenceInCalendarDays, format, parseISO } from 'date-fns';
+import { differenceInCalendarDays, format, parseISO } from 'date-fns';
 import { es } from 'date-fns/locale';
 
 import { nextDueDate, type Repeat } from './repeat';
@@ -168,20 +168,6 @@ function describeDay(dueDate: string, today: string): string {
     return days === 0 ? 'Vence hoy' : 'Mañana';
   }
   return days < DAYS_IN_WEEK ? weekday(dueDate) : longDate;
-}
-
-/** `picked`: a date that has to be there too, even if it is further away. */
-export function dueOptions(
-  today: string,
-  picked: string | null = null,
-): { value: string | null; label: string }[] {
-  const days = Array.from({ length: DAYS_IN_WEEK }, (_, index) => {
-    const value = format(addDays(parseISO(today), index), 'yyyy-MM-dd');
-    return { value, label: ['Hoy', 'Mañana'][index] ?? weekday(value) };
-  });
-  const isMissing = picked && !days.some(({ value }) => value === picked);
-  const extra = isMissing ? [{ value: picked, label: describeDate(picked, today) }] : [];
-  return [...extra, ...days, { value: null, label: 'Sin fecha' }];
 }
 
 /** Name of a day, for example in the date field. */

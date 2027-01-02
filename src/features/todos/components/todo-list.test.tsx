@@ -111,9 +111,8 @@ describe('TodoList', () => {
 
   it('adds one for both on another day', async () => {
     await renderList(createInMemoryTodoRepository());
-    await user().type(screen.getByLabelText('Agregar un pendiente'), 'Limpiar');
+    await user().type(screen.getByLabelText('Agregar un pendiente'), 'Limpiar el sábado');
     await press('radio', 'Los dos');
-    await press('radio', 'Sábado');
     await press('button', 'Agregar');
     expect(
       screen.getByRole('checkbox', { name: 'Limpiar, Sábado, Prioridad media, Ana y Beto' }),
@@ -175,54 +174,12 @@ describe('TodoList', () => {
     expect(alert).toHaveBeenCalledWith(expect.any(String), 'Pagar la luz', expect.any(Array));
   });
 
-  it('adds one with a time', async () => {
+  it('asks only for whom while typing, to leave room for the list', async () => {
     await renderList(createInMemoryTodoRepository());
-    await user().type(screen.getByLabelText('Agregar un pendiente'), 'Cenar');
-    await press('button', 'Agregar hora');
-    await fireEvent(
-      screen.getByTestId('time-picker'),
-      'valueChange',
-      {},
-      new Date(2026, 11, 29, 19, 5),
-    );
-    await press('button', 'Agregar');
-    expect(
-      screen.getByRole('checkbox', { name: 'Cenar, Vence hoy · 19:05, Prioridad media, Ana' }),
-    ).toBeOnTheScreen();
-  });
-
-  it('can remove the time, and does not ask for it without a date', async () => {
-    const repository = createInMemoryTodoRepository();
-    const add = jest.spyOn(repository, 'add');
-    await renderList(repository);
-    await user().type(screen.getByLabelText('Agregar un pendiente'), 'Cenar');
-    await press('button', 'Agregar hora');
-    await fireEvent(
-      screen.getByTestId('time-picker'),
-      'valueChange',
-      {},
-      new Date(2026, 11, 29, 19, 5),
-    );
-    await press('button', 'Quitar hora');
-    expect(screen.getByRole('button', { name: 'Agregar hora' })).toBeOnTheScreen();
-
-    await press('button', 'Agregar hora');
-    await fireEvent(
-      screen.getByTestId('time-picker'),
-      'valueChange',
-      {},
-      new Date(2026, 11, 29, 19, 5),
-    );
-    await press('radio', 'Sin fecha');
-    expect(screen.queryByRole('button', { name: /hora/i })).toBeNull();
-    await press('button', 'Agregar');
-    expect(add).toHaveBeenCalledWith(COUPLE, {
-      title: 'Cenar',
-      assignees: ['ana'],
-      dueDate: null,
-      dueTime: null,
-      repeat: null,
-    });
+    await user().type(screen.getByLabelText('Agregar un pendiente'), 'Limpiar');
+    expect(screen.getByRole('radio', { name: 'Los dos' })).toBeOnTheScreen();
+    expect(screen.queryByRole('radio', { name: 'Hoy' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Agregar hora' })).toBeNull();
   });
 
   it('has nobody to choose while the partner has not joined', async () => {
@@ -406,26 +363,6 @@ describe('TodoList', () => {
       await press('button', 'Agregar');
       expect(
         screen.getByRole('checkbox', { name: /^Ver Mañana nunca muere, Vence hoy/ }),
-      ).toBeOnTheScreen();
-    });
-
-    it('can be completed by hand with what the text does not say', async () => {
-      await renderList(createInMemoryTodoRepository());
-      await type('Regar cada 2 semanas');
-      await press('radio', 'Jueves');
-      await press('button', 'Agregar');
-      expect(
-        screen.getByRole('checkbox', { name: /^Regar, Jueves, .*Cada 2 semanas/ }),
-      ).toBeOnTheScreen();
-    });
-
-    it('obeys the day that was picked by hand', async () => {
-      await renderList(createInMemoryTodoRepository());
-      await type('Ver Mañana nunca muere');
-      await press('radio', 'Jueves');
-      await press('button', 'Agregar');
-      expect(
-        screen.getByRole('checkbox', { name: /^Ver Mañana nunca muere, Jueves/ }),
       ).toBeOnTheScreen();
     });
   });

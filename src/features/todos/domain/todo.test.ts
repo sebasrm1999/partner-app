@@ -1,7 +1,6 @@
 import {
   describeDate,
   describeDue,
-  dueOptions,
   filterTodos,
   groupTodos,
   nextTodo,
@@ -166,19 +165,6 @@ describe('describeDue', () => {
   it('adds the time', () => {
     expect(describeDue({ dueDate: TODAY, dueTime: '19:00' }, TODAY)).toBe('Vence hoy · 19:00');
   });
-});
-
-it('offers the next 7 days, or no date', () => {
-  expect(dueOptions(TODAY)).toEqual([
-    { value: TODAY, label: 'Hoy' },
-    { value: '2026-12-30', label: 'Mañana' },
-    { value: '2026-12-31', label: 'Jueves' },
-    { value: '2027-01-01', label: 'Viernes' },
-    { value: '2027-01-02', label: 'Sábado' },
-    { value: '2027-01-03', label: 'Domingo' },
-    { value: '2027-01-04', label: 'Lunes' },
-    { value: null, label: 'Sin fecha' },
-  ]);
 });
 
 it.each([
