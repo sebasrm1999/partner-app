@@ -221,6 +221,7 @@ describe('TodoList', () => {
       assignees: ['ana'],
       dueDate: null,
       dueTime: null,
+      repeat: null,
     });
   });
 
@@ -295,6 +296,137 @@ describe('TodoList', () => {
       expect(screen.queryByText('Pagar la luz')).toBeNull();
       await act(() => repository.removeTag(COUPLE, tagId));
       expect(screen.getByText('Pagar la luz')).toBeOnTheScreen();
+    });
+  });
+
+  describe('repetitions', () => {
+    const openRepeated = async () => {
+      const repository = createInMemoryTodoRepository();
+      await repository.add(COUPLE, {
+        title: 'Regar',
+        assignees: ['ana'],
+        dueDate: '2026-12-29',
+        dueTime: null,
+        repeat: { every: 1, unit: 'week', from: '2026-12-29' },
+      });
+      await renderList(repository);
+      return repository;
+    };
+    const rows = () => screen.getAllByRole('checkbox', { name: /^Regar/ });
+
+    it('creates the next one when it is done, and removes it when it was a mistake', async () => {
+      await openRepeated();
+      await press('checkbox', /^Regar, Vence hoy/);
+      expect(rows()).toHaveLength(2);
+      expect(screen.getByRole('checkbox', { name: /^Regar, 5 de enero/ })).not.toBeChecked();
+
+      await press('checkbox', /^Regar, Vence hoy/);
+      expect(rows()).toHaveLength(1);
+      expect(rows()[0]).not.toBeChecked();
+    });
+
+    it('warns that it stops repeating, only for the last one', async () => {
+      const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+      await openRepeated();
+      await press('checkbox', /^Regar, Vence hoy/);
+      const message = async (name: RegExp) => {
+        await fireEvent(screen.getByRole('checkbox', { name }), 'accessibilityAction', {
+          nativeEvent: { actionName: 'delete' },
+        });
+        return alert.mock.lastCall?.[1];
+      };
+      expect(await message(/^Regar, 5 de enero/)).toContain('dejará de repetirse');
+      expect(await message(/^Regar, Vence hoy/)).toBe('Regar');
+    });
+
+    it('does not bring back the next one after it was deleted', async () => {
+      const repository = await openRepeated();
+      await press('checkbox', /^Regar, Vence hoy/);
+      await act(() => repository.remove(COUPLE, 'mem-1_1'));
+      await press('checkbox', /^Regar, Vence hoy/);
+      await press('checkbox', /^Regar, Vence hoy/);
+      expect(rows()).toHaveLength(1);
+    });
+  });
+
+  describe('calendar', () => {
+    it('shows a day and the next ones, and adds on that day', async () => {
+      const repository = await createRepository();
+      await renderList(repository);
+      await press('radio', 'Ver en calendario');
+      expect(
+        screen.getByRole('header', { name: 'Hoy · martes 29 de diciembre' }),
+      ).toBeOnTheScreen();
+      expect(screen.getByText('Renovar el seguro')).toBeOnTheScreen();
+
+      await press('button', 'Jueves 31 de diciembre');
+      expect(screen.getByText('Nada para este día.')).toBeOnTheScreen();
+      expect(screen.queryByText('Pagar la luz')).toBeNull();
+
+      await user().type(screen.getByLabelText('Agregar para el jueves 31'), 'Brindar');
+      await press('button', 'Agregar');
+      expect(screen.getByText('Brindar')).toBeOnTheScreen();
+      expect(screen.queryByText('Nada para este día.')).toBeNull();
+    });
+
+    it('shows the repetitions that are coming, without letting them be checked', async () => {
+      const repository = createInMemoryTodoRepository();
+      await repository.add(COUPLE, {
+        title: 'Regar',
+        assignees: ['ana'],
+        dueDate: '2026-12-29',
+        dueTime: null,
+        repeat: { every: 1, unit: 'week', from: '2026-12-29' },
+      });
+      await renderList(repository);
+      await press('radio', 'Ver en calendario');
+      await press('button', 'Mes siguiente');
+      await press('button', 'Martes 5 de enero, 1');
+      expect(screen.getAllByRole('checkbox', { name: /^Regar/ })[0]).toBeDisabled();
+    });
+  });
+
+  describe('dates in the text', () => {
+    const type = (text: string) => user().type(screen.getByLabelText('Agregar un pendiente'), text);
+
+    it('takes them out of the title', async () => {
+      await renderList(createInMemoryTodoRepository());
+      await type('Regar mañana a las 7pm cada 2 semanas');
+      expect(screen.getByText('Mañana · 19:00 · Cada 2 semanas')).toBeOnTheScreen();
+      await press('button', 'Agregar');
+      expect(
+        screen.getByRole('checkbox', { name: /^Regar, Mañana · 19:00, .*Cada 2 semanas/ }),
+      ).toBeOnTheScreen();
+    });
+
+    it('leaves the text as it is when told to', async () => {
+      await renderList(createInMemoryTodoRepository());
+      await type('Ver Mañana nunca muere');
+      await press('button', 'No usar la fecha del texto');
+      await press('button', 'Agregar');
+      expect(
+        screen.getByRole('checkbox', { name: /^Ver Mañana nunca muere, Vence hoy/ }),
+      ).toBeOnTheScreen();
+    });
+
+    it('can be completed by hand with what the text does not say', async () => {
+      await renderList(createInMemoryTodoRepository());
+      await type('Regar cada 2 semanas');
+      await press('radio', 'Jueves');
+      await press('button', 'Agregar');
+      expect(
+        screen.getByRole('checkbox', { name: /^Regar, Jueves, .*Cada 2 semanas/ }),
+      ).toBeOnTheScreen();
+    });
+
+    it('obeys the day that was picked by hand', async () => {
+      await renderList(createInMemoryTodoRepository());
+      await type('Ver Mañana nunca muere');
+      await press('radio', 'Jueves');
+      await press('button', 'Agregar');
+      expect(
+        screen.getByRole('checkbox', { name: /^Ver Mañana nunca muere, Jueves/ }),
+      ).toBeOnTheScreen();
     });
   });
 

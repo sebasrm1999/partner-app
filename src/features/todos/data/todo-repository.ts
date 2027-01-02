@@ -1,5 +1,5 @@
 import type { Tag } from '../domain/tag';
-import type { NewTodo, Todo, TodoDetails } from '../domain/todo';
+import type { NewTodo, NextTodo, Todo, TodoDetails } from '../domain/todo';
 
 /**
  * What the todos feature needs from storage. Tests use the in-memory version.
@@ -19,6 +19,10 @@ export interface TodoRepository {
   add(coupleId: string, todo: NewTodo): Promise<void>;
   update(coupleId: string, todoId: string, changes: Partial<TodoDetails>): Promise<void>;
   setDone(coupleId: string, todoId: string, done: boolean): Promise<void>;
+  /** Marks it as done and creates its next repetition, both or none. */
+  completeAndRepeat(coupleId: string, todoId: string, next: NextTodo): Promise<void>;
+  /** The opposite of `completeAndRepeat`. */
+  reopenAndRemoveNext(coupleId: string, todoId: string, nextId: string): Promise<void>;
   remove(coupleId: string, todoId: string): Promise<void>;
 
   /** Same as `onTodosChange`, for the tags of the couple. */

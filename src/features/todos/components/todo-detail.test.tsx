@@ -107,6 +107,25 @@ describe('TodoDetail', () => {
     expect(saved(repository)).toMatchObject({ dueDate: null, dueTime: null });
   });
 
+  it('repeats it every so often', async () => {
+    const { repository } = await open();
+    await press('button', 'Repetir, agregar');
+    expect(screen.getByText(/para el martes 5 de enero de 2027/)).toBeOnTheScreen();
+    await press('button', 'Más');
+    await press('radio', 'meses');
+    expect(screen.getByText('Cada 2 meses')).toBeOnTheScreen();
+    await press('button', 'Guardar');
+    expect(saved(repository).repeat).toEqual({ every: 2, unit: 'month', from: '2026-12-29' });
+  });
+
+  it('stops repeating without a date', async () => {
+    const { repository } = await open();
+    await press('button', 'Repetir, agregar');
+    await press('button', 'Quitar fecha');
+    await press('button', 'Guardar');
+    expect(saved(repository).repeat).toBeNull();
+  });
+
   it('picks tags that exist and creates new ones, already picked', async () => {
     const { repository } = await open();
     await press('checkbox', 'Casa');

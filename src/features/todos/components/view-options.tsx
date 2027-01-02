@@ -16,6 +16,8 @@ const SORTINGS: { value: SortBy; label: string }[] = [
 ];
 
 type Props = {
+  /** The calendar is always by date. */
+  canSort: boolean;
   view: TodoView;
   tags: Tag[];
   onChange: (changes: Partial<TodoView>) => void;
@@ -24,18 +26,20 @@ type Props = {
 };
 
 /** How to sort the list, and what to show. */
-export function ViewOptions({ view, tags, onChange, onReset }: Readonly<Props>) {
+export function ViewOptions({ canSort, view, tags, onChange, onReset }: Readonly<Props>) {
   return (
     <View className="gap-3 pb-1 pt-2">
-      <Option title="Ordenar por">
-        <Choices
-          label="Ordenar por"
-          onChange={(sortBy) => onChange({ sortBy })}
-          options={SORTINGS}
-          value={view.sortBy}
-          variant="chips"
-        />
-      </Option>
+      {canSort ? (
+        <Option title="Ordenar por">
+          <Choices
+            label="Ordenar por"
+            onChange={(sortBy) => onChange({ sortBy })}
+            options={SORTINGS}
+            value={view.sortBy}
+            variant="chips"
+          />
+        </Option>
+      ) : null}
       <Option title="Prioridad">
         <Choices
           label="Prioridad"

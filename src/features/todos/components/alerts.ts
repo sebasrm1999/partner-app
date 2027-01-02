@@ -10,5 +10,9 @@ export const confirmDelete = (title: string, message: string, onConfirm: () => v
     { text: 'Eliminar', style: 'destructive', onPress: onConfirm },
   ]);
 
-export const confirmDeleteTodo = (title: string, onConfirm: () => void) =>
-  confirmDelete('¿Eliminar este pendiente?', title, onConfirm);
+export const confirmDeleteTodo = (title: string, repeats: boolean, onConfirm: () => void) =>
+  confirmDelete(
+    '¿Eliminar este pendiente?',
+    repeats ? `${title}\n\nTambién dejará de repetirse.` : title,
+    onConfirm,
+  );

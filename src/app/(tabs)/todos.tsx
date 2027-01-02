@@ -17,9 +17,6 @@ export default function TodosScreen() {
   return (
     <SafeAreaView className="flex-1 bg-background" edges={['top']}>
       <View className="w-full max-w-[640px] flex-1 self-center">
-        <AppText className="px-5 pb-4 pt-4" variant="title">
-          Pendientes
-        </AppText>
         {isReady ? (
           <TodoList
             coupleId={couple.couple.id}
@@ -28,9 +25,14 @@ export default function TodosScreen() {
             partner={partner}
           />
         ) : (
-          <View className="px-5">
-            <CoupleCard onInvite={() => router.push('/invite')} />
-          </View>
+          <>
+            <AppText className="px-5 pb-4 pt-4" variant="title">
+              Pendientes
+            </AppText>
+            <View className="px-5">
+              <CoupleCard onInvite={() => router.push('/invite')} />
+            </View>
+          </>
         )}
       </View>
     </SafeAreaView>

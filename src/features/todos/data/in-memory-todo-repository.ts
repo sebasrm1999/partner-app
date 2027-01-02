@@ -46,6 +46,8 @@ export function createInMemoryTodoRepository(): TodoRepository {
     onTodosChange: todos.listen,
     async add(coupleId, todo) {
       todos.add(coupleId, {
+        repeat: null,
+        nextId: null,
         ...todo,
         id: newId(),
         description: '',
@@ -57,6 +59,14 @@ export function createInMemoryTodoRepository(): TodoRepository {
     },
     update: async (coupleId, todoId, changes) => todos.update(coupleId, todoId, changes),
     setDone: async (coupleId, todoId, done) => todos.update(coupleId, todoId, { done }),
+    async completeAndRepeat(coupleId, todoId, next) {
+      todos.update(coupleId, todoId, { done: true, nextId: next.id });
+      todos.add(coupleId, { ...next, nextId: null, done: false, createdAt: new Date() });
+    },
+    async reopenAndRemoveNext(coupleId, todoId, nextId) {
+      todos.update(coupleId, todoId, { done: false, nextId: null });
+      todos.remove(coupleId, nextId);
+    },
     remove: async (coupleId, todoId) => todos.remove(coupleId, todoId),
 
     onTagsChange: tags.listen,

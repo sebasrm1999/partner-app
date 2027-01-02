@@ -9,6 +9,7 @@ import {
   serverTimestamp,
   setDoc,
   updateDoc,
+  writeBatch,
 } from 'firebase/firestore';
 
 import { onKnownSnapshot } from '@/shared/lib/on-known-snapshot';
@@ -31,6 +32,11 @@ function toTodo(snapshot: QueryDocumentSnapshot<DocumentData>): Todo {
     description: data.description ?? '',
     priority: data.priority ?? 'medium',
     tagIds: data.tagIds ?? [],
+    // Always in the same order, to compare it with what is edited.
+    repeat: data.repeat
+      ? { every: data.repeat.every, unit: data.repeat.unit, from: data.repeat.from }
+      : null,
+    nextId: data.nextId ?? null,
   };
 }
 
@@ -46,7 +52,7 @@ export function createFirestoreTodoRepository(getDb: () => Firestore): TodoRepos
         onUnavailable,
       );
     },
-    async add(coupleId, { title, assignees, dueDate, dueTime }) {
+    async add(coupleId, { title, assignees, dueDate, dueTime, repeat = null }) {
       await addDoc(todos(coupleId), {
         title,
         assignees,
@@ -55,6 +61,8 @@ export function createFirestoreTodoRepository(getDb: () => Firestore): TodoRepos
         description: '',
         priority: 'medium',
         tagIds: [],
+        repeat,
+        nextId: null,
         done: false,
         createdAt: serverTimestamp(),
       });
@@ -64,6 +72,23 @@ export function createFirestoreTodoRepository(getDb: () => Firestore): TodoRepos
     },
     async setDone(coupleId, todoId, done) {
       await updateDoc(doc(todos(coupleId), todoId), { done });
+    },
+    async completeAndRepeat(coupleId, todoId, { id, ...next }) {
+      const batch = writeBatch(getDb());
+      batch.update(doc(todos(coupleId), todoId), { done: true, nextId: id });
+      batch.set(doc(todos(coupleId), id), {
+        ...next,
+        nextId: null,
+        done: false,
+        createdAt: serverTimestamp(),
+      });
+      await batch.commit();
+    },
+    async reopenAndRemoveNext(coupleId, todoId, nextId) {
+      const batch = writeBatch(getDb());
+      batch.update(doc(todos(coupleId), todoId), { done: false, nextId: null });
+      batch.delete(doc(todos(coupleId), nextId));
+      await batch.commit();
     },
     async remove(coupleId, todoId) {
       await deleteDoc(doc(todos(coupleId), todoId));

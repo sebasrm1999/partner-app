@@ -17,4 +17,7 @@ Pendientes de la pareja, en tiempo real. Sigue la estructura de `src/features/bu
 - **Las etiquetas son de la pareja y viven aparte** (`tags`). El pendiente guarda su id: al cambiarle el nombre se actualiza en todos, y al borrarla deja de verse sin tocar los pendientes.
 - **Solo al ordenar por vencimiento, lo hecho hoy se queda en su lugar.** Al ordenar por prioridad o por recién agregados, lo hecho pasa al final.
 - **El orden y los filtros no se guardan:** son de cada quien y vuelven al inicio al cerrar la app.
+- **Repetir crea el siguiente al completar el actual**, en una sola operación. Uno atrasado no acumula copias, y eliminarlo detiene la repetición. Las del calendario que aún no existen se calculan, no se guardan.
+- **La repetición cuenta desde `repeat.from`, no desde la última vez**, para que un día 31 no se vuelva 28 después de febrero.
+- **Las fechas escritas se leen con reglas propias** (`domain/parse-todo.ts`), sin IA ni conexión. Siempre se muestra lo entendido y se puede descartar.
 - **Límite conocido:** si alguien crea pendientes solo y después se une con el código de su pareja, esos pendientes se quedan en su pareja anterior y ya no los ve.
