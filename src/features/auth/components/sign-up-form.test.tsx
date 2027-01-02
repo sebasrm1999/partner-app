@@ -47,7 +47,9 @@ describe('SignUpForm', () => {
   });
 
   it('explains when the email already has an account', async () => {
-    const accounts = [{ id: 'ana', email: 'ana@example.com', name: 'Ana', password }];
+    const accounts = [
+      { id: 'ana', email: 'ana@example.com', name: 'Ana', emailVerified: true, password },
+    ];
     await fillAndSubmit(createInMemoryAuthRepository({ accounts }), 'Ana');
     expect(await screen.findByText('Ya hay una cuenta con ese correo')).toBeOnTheScreen();
   });

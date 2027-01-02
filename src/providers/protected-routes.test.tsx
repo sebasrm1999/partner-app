@@ -14,7 +14,7 @@ import type { AuthRepository, User } from '@/features/auth';
 import type { CoupleRepository } from '@/features/couple';
 import { queryClient } from '@/shared/lib/query-client';
 
-const ana: User = { id: 'ana', email: 'ana@example.com', name: 'Ana' };
+const ana: User = { id: 'ana', email: 'ana@example.com', name: 'Ana', emailVerified: true };
 
 let mockSavedUser: User | null = null;
 let mockChangeUser: (user: User | null) => void;

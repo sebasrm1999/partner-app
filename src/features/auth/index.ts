@@ -1,4 +1,5 @@
 // Public API of the auth feature. Other code imports only from '@/features/auth'.
+export { EmailNotice } from './components/email-notice';
 export { PasswordResetForm } from './components/password-reset-form';
 export { SignInForm } from './components/sign-in-form';
 export { SignOutButton } from './components/sign-out-button';

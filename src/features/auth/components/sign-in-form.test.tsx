@@ -10,7 +10,9 @@ import { AuthError } from '../domain/session';
 import { SignInForm } from './sign-in-form';
 
 const password = 'test-password';
-const accounts = [{ id: 'ana', email: 'ana@example.com', name: 'Ana', password }];
+const accounts = [
+  { id: 'ana', email: 'ana@example.com', name: 'Ana', emailVerified: true, password },
+];
 
 async function fillAndSubmit(repository: AuthRepository, email: string, typedPassword: string) {
   await render(
@@ -38,6 +40,7 @@ describe('SignInForm', () => {
       id: 'ana',
       email: 'ana@example.com',
       name: 'Ana',
+      emailVerified: true,
     });
   });
 

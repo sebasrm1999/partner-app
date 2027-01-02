@@ -9,7 +9,7 @@ import { AuthRepositoryProvider } from '../data/auth-repository-context';
 import { createInMemoryAuthRepository } from '../data/in-memory-auth-repository';
 import { SessionProvider, useSession } from './session-provider';
 
-const ana = { id: 'ana', email: 'ana@example.com', name: 'Ana' };
+const ana = { id: 'ana', email: 'ana@example.com', name: 'Ana', emailVerified: true };
 
 function renderSession(repository: AuthRepository, queryClient: QueryClient) {
   function Wrapper({ children }: Readonly<PropsWithChildren>) {

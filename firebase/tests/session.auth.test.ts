@@ -37,8 +37,22 @@ const currentUser = (repository: AuthRepository) =>
     });
   });
 
+type SentLink = { email: string; newEmail?: string; requestType: string; oobLink: string };
+
+async function allLinks(): Promise<SentLink[]> {
+  const response = await fetch(`${EMULATOR}/emulator/v1/projects/demo-partner-app/oobCodes`);
+  return (await response.json()).oobCodes ?? [];
+}
+
+// The emulator keeps the links of previous tests, even after deleting the accounts.
+let previousLinks = 0;
+
+/** Links that would have been sent by email during this test. */
+const sentLinks = async () => (await allLinks()).slice(previousLinks);
+
 beforeEach(async () => {
   mockDevice.clear();
+  previousLinks = (await allLinks()).length;
   await fetch(`${EMULATOR}/emulator/v1/projects/demo-partner-app/accounts`, { method: 'DELETE' });
   await fetch(`${EMULATOR}/identitytoolkit.googleapis.com/v1/accounts:signUp?key=demo-key`, {
     method: 'POST',
@@ -74,9 +88,51 @@ it('sends a password reset link, and does not reveal unknown accounts', async ()
   await openApp().sendPasswordReset(email);
   await expect(openApp().sendPasswordReset('nobody@example.com')).resolves.toBeUndefined();
 
-  const response = await fetch(`${EMULATOR}/emulator/v1/projects/demo-partner-app/oobCodes`);
-  await expect(response.json()).resolves.toMatchObject({
-    oobCodes: [{ email, requestType: 'PASSWORD_RESET' }],
+  await expect(sentLinks()).resolves.toMatchObject([{ email, requestType: 'PASSWORD_RESET' }]);
+});
+
+it('sends a link when signing up, and knows when it was opened', async () => {
+  const repository = openApp();
+  await repository.signUp('Beto', 'beto@example.com', password);
+  await expect(currentUser(repository)).resolves.toMatchObject({ emailVerified: false });
+
+  const [link] = await sentLinks();
+  expect(link).toMatchObject({ email: 'beto@example.com', requestType: 'VERIFY_EMAIL' });
+  await fetch(link.oobLink);
+
+  const onUser = jest.fn();
+  const stop = repository.onUserChange(onUser);
+  await repository.refreshUser();
+  stop();
+  expect(onUser).toHaveBeenLastCalledWith(expect.objectContaining({ emailVerified: true }));
+  await expect(currentUser(openApp())).resolves.toMatchObject({ emailVerified: true });
+});
+
+it('sends the verification link again', async () => {
+  const repository = openApp();
+  await repository.signIn(email, password);
+  await repository.sendEmailVerification();
+  await expect(sentLinks()).resolves.toMatchObject([{ email, requestType: 'VERIFY_EMAIL' }]);
+});
+
+it('changes the email only after opening the link sent to the new one', async () => {
+  const fixed = 'ana@example.org';
+  const repository = openApp();
+  await repository.signIn(email, password);
+  await repository.changeEmail(fixed);
+  await expect(openApp().signIn(fixed, password)).rejects.toMatchObject({
+    reason: 'invalid-credentials',
+  });
+
+  const [link] = await sentLinks();
+  expect(link).toMatchObject({ requestType: 'VERIFY_AND_CHANGE_EMAIL', newEmail: fixed });
+  await fetch(link.oobLink);
+
+  const reopened = openApp();
+  await reopened.signIn(fixed, password);
+  await expect(currentUser(reopened)).resolves.toMatchObject({
+    email: fixed,
+    emailVerified: true,
   });
 });
 
