@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Pressable, TextInput, View, type TextInputProps } from 'react-native';
 
 import { AppText } from './app-text';
+import { FormError } from './form-error';
 
 type Props = Omit<
   TextInputProps,
@@ -62,25 +63,12 @@ export function TextField({
           </Pressable>
         ) : null}
       </View>
-      {error ? <FieldError message={error} /> : null}
+      <FormError message={error ?? null} />
       {hint && !error ? (
         <AppText tone="muted" variant="caption">
           {hint}
         </AppText>
       ) : null}
     </View>
-  );
-}
-
-function FieldError({ message }: Readonly<{ message: string }>) {
-  return (
-    <AppText
-      accessibilityLiveRegion="polite"
-      accessibilityRole="alert"
-      tone="strong"
-      variant="label"
-    >
-      {message}
-    </AppText>
   );
 }

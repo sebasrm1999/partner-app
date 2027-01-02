@@ -6,11 +6,13 @@ import { createTestQueryClient } from '@/shared/test-utils/create-test-query-cli
 import type { AuthRepository } from '../data/auth-repository';
 import { AuthRepositoryProvider } from '../data/auth-repository-context';
 import { createInMemoryAuthRepository } from '../data/in-memory-auth-repository';
-import { SignInError } from '../domain/session';
+import { AuthError } from '../domain/session';
 import { SignInForm } from './sign-in-form';
 
 const password = 'test-password';
-const accounts = [{ id: 'ana', email: 'ana@example.com', password }];
+const accounts = [
+  { id: 'ana', email: 'ana@example.com', name: 'Ana', emailVerified: true, password },
+];
 
 async function fillAndSubmit(repository: AuthRepository, email: string, typedPassword: string) {
   await render(
@@ -34,7 +36,12 @@ describe('SignInForm', () => {
 
     await fillAndSubmit(repository, ' ana@example.com ', password);
 
-    expect(onUser).toHaveBeenLastCalledWith({ id: 'ana', email: 'ana@example.com' });
+    expect(onUser).toHaveBeenLastCalledWith({
+      id: 'ana',
+      email: 'ana@example.com',
+      name: 'Ana',
+      emailVerified: true,
+    });
   });
 
   it('explains when the email or password is wrong', async () => {
@@ -45,7 +52,7 @@ describe('SignInForm', () => {
   it('explains when there is no connection', async () => {
     const offline: AuthRepository = {
       ...createInMemoryAuthRepository(),
-      signIn: () => Promise.reject(new SignInError('network')),
+      signIn: () => Promise.reject(new AuthError('network')),
     };
     await fillAndSubmit(offline, 'ana@example.com', password);
     expect(await screen.findByText('No hay conexión. Inténtalo de nuevo')).toBeOnTheScreen();

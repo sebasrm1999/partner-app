@@ -24,6 +24,7 @@ module.exports = {
       fontFamily: { sans: ['Figtree'] },
       // Type scale of the design: [size, line height].
       fontSize: {
+        display: ['40px', { lineHeight: '48px' }],
         title: ['32px', { lineHeight: '38px', letterSpacing: '-0.6px' }],
         heading: ['22px', { lineHeight: '28px' }],
         body: ['17px', { lineHeight: '24px' }],
