@@ -11,6 +11,9 @@ export type ColorToken =
   | 'warning'
   | 'danger'
   | 'on-primary'
-  | 'border';
+  | 'border'
+  | 'priority-high'
+  | 'priority-medium'
+  | 'priority-low';
 
 export const palette: Record<'light' | 'dark', Record<ColorToken, string>>;

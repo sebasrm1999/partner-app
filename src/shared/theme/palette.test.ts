@@ -41,6 +41,15 @@ describe('palette', () => {
       );
     });
 
+    it.each(['priority-high', 'priority-medium', 'priority-low'] as const)(
+      '%s is visible on the list',
+      (flag) => {
+        expect(
+          contrastRatio(palette[scheme][flag], palette[scheme].background),
+        ).toBeGreaterThanOrEqual(WCAG_NON_TEXT);
+      },
+    );
+
     it.each(['background', 'surface'] as const)('border is visible on %s', (bg) => {
       expect(contrastRatio(palette[scheme].border, palette[scheme][bg])).toBeGreaterThanOrEqual(
         WCAG_NON_TEXT,

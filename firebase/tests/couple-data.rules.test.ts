@@ -132,8 +132,27 @@ describe('todos', () => {
       dueDate: '2026-12-30',
       dueTime: '09:30',
       done: false,
+      description: '',
+      priority: 'medium',
+      tagIds: [],
       createdAt: expect.any(Date),
     });
+
+    const { id: tagId, saved: tagSaved } = ana.addTag(COUPLE, 'Casa');
+    await tagSaved;
+    await beto.update(COUPLE, saved.id, {
+      description: 'Con agua',
+      priority: 'high',
+      tagIds: [tagId],
+    });
+    await waitUntil(() => seenByBeto.mock.lastCall?.[0][0].priority === 'high');
+    const tagsSeen = jest.fn();
+    const stopTags = beto.onTagsChange(COUPLE, tagsSeen, jest.fn());
+    await beto.renameTag(COUPLE, tagId, 'Hogar');
+    await waitUntil(() => tagsSeen.mock.lastCall?.[0][0].name === 'Hogar');
+    await ana.removeTag(COUPLE, tagId);
+    await waitUntil(() => tagsSeen.mock.lastCall?.[0].length === 0);
+    stopTags();
 
     await beto.setDone(COUPLE, saved.id, true);
     await waitUntil(() => seenByBeto.mock.lastCall?.[0][0].done);
@@ -160,6 +179,10 @@ describe('todos', () => {
     ['a time in another format', { dueTime: '7:00 pm' }],
     ['an impossible time', { dueTime: '25:00' }],
     ['a time without a date', { dueDate: null }],
+    ['a description that is too long', { description: 'x'.repeat(2001) }],
+    ['an unknown priority', { priority: 'urgent' }],
+    ['tags that are not a list', { tagIds: 'Casa' }],
+    ['too many tags', { tagIds: Array.from({ length: 11 }, String) }],
     ['a done that is not a boolean', { done: 'yes' }],
     ['a made-up creation date', { createdAt: hoursFromNow(-5) }],
     ['an unknown field', { hacked: true }],
@@ -184,6 +207,26 @@ describe('todos', () => {
     await assertSucceeds(updateDoc(ref(BETO), { done: true }));
     await assertFails(updateDoc(ref(BETO), { title: '' }));
     await assertFails(updateDoc(ref(BETO), { createdAt: serverTimestamp() }));
+  });
+});
+
+describe('tags', () => {
+  const ref = (uid: string) => doc(dbAs(env, uid), path('tags/1'));
+
+  it('are for the couple only', async () => {
+    await assertSucceeds(setDoc(ref(ANA), { name: 'Casa' }));
+    await assertSucceeds(updateDoc(ref(BETO), { name: 'Hogar' }));
+    await assertFails(getDoc(ref(EVA)));
+    await assertFails(updateDoc(ref(EVA), { name: 'x' }));
+    await assertFails(deleteDoc(ref(EVA)));
+  });
+
+  it.each([
+    ['a blank name', { name: ' ' }],
+    ['a name that is too long', { name: 'x'.repeat(31) }],
+    ['an unknown field', { name: 'Casa', hacked: true }],
+  ])('rejects a tag with %s', async (_name, tag) => {
+    await assertFails(setDoc(ref(ANA), tag));
   });
 });
 

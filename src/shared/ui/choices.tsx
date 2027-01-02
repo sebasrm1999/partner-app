@@ -30,7 +30,7 @@ export function Choices<Value extends string | null>({
         accessibilityRole="radio"
         accessibilityState={{ checked: isSelected }}
         className={`h-11 items-center justify-center rounded-2xl px-4 active:opacity-70 ${isChips ? '' : 'flex-1'} ${isSelected ? 'bg-primary' : background}`}
-        key={option.label}
+        key={option.value ?? ''}
         onPress={() => onChange(option.value)}
       >
         <AppText numberOfLines={1} tone={isSelected ? 'onPrimary' : 'default'} variant="label">

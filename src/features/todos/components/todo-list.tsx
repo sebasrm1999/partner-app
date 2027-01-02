@@ -1,4 +1,5 @@
-import { ActivityIndicator, Alert, Platform, SectionList, View } from 'react-native';
+import { useRef, useState } from 'react';
+import { ActivityIndicator, Platform, SectionList, View } from 'react-native';
 import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -7,29 +8,30 @@ import { AppText } from '@/shared/ui/app-text';
 import { Avatar } from '@/shared/ui/avatar';
 import { CheckRow } from '@/shared/ui/check-row';
 import { Choices } from '@/shared/ui/choices';
-import { FormError } from '@/shared/ui/form-error';
+import { IconButton } from '@/shared/ui/icon-button';
 import { SwipeToDelete } from '@/shared/ui/swipe-to-delete';
 
-import { type Person, type TodoItem, useTodoList } from '../hooks/use-todo-list';
+import { type Partner, peopleOf, type Person } from '../domain/person';
+import { PRIORITY_LABELS } from '../domain/todo';
+import { type TodoItem, useTodoList } from '../hooks/use-todo-list';
 import { AddTodoBar } from './add-todo-bar';
+import { alertNotSaved, confirmDeleteTodo } from './alerts';
+import { PriorityFlag } from './priority-flag';
+import { ViewOptions } from './view-options';
 
 type Props = {
   coupleId: string;
   me: Person;
-  /** Null until they join. The name can arrive a bit later. */
-  partner: { id: string; name: string | null } | null;
+  partner: Partner;
+  onOpen: (todoId: string) => void;
 };
 
-export function TodoList({ coupleId, me, partner }: Readonly<Props>) {
+export function TodoList({ coupleId, me, partner, onOpen }: Readonly<Props>) {
   const { bottom } = useSafeAreaInsets();
-  const people = partner ? [me, { id: partner.id, name: partner.name ?? 'tu pareja' }] : [me];
-  const list = useTodoList(coupleId, people);
-
-  const confirmRemove = ({ id, title }: TodoItem) =>
-    Alert.alert('¿Eliminar este pendiente?', title, [
-      { text: 'Cancelar', style: 'cancel' },
-      { text: 'Eliminar', style: 'destructive', onPress: () => list.remove(id) },
-    ]);
+  const [showOptions, setShowOptions] = useState(false);
+  const scroll = useRef<SectionList<TodoItem>>(null);
+  const people = peopleOf(me, partner);
+  const list = useTodoList(coupleId, people, alertNotSaved);
 
   return (
     <KeyboardAvoidingView
@@ -38,21 +40,38 @@ export function TodoList({ coupleId, me, partner }: Readonly<Props>) {
       // On iOS the tab bar floats over the content. Android already leaves room for it.
       style={{ flex: 1, marginBottom: Platform.OS === 'ios' ? BottomTabInset + bottom : 0 }}
     >
-      {partner ? (
-        <View className="px-5 pb-2">
-          <Choices
-            label="Filtrar"
-            onChange={list.setPersonId}
-            options={[
-              { value: null, label: 'Todos' },
-              { value: me.id, label: 'Míos' },
-              { value: partner.id, label: `De ${people[1].name}` },
-            ]}
-            value={list.personId}
-          />
+      <View className="min-h-[52px] flex-row items-center gap-2 px-5 pb-2">
+        <View className="flex-1">
+          {partner ? (
+            <Choices
+              label="Filtrar"
+              onChange={(personId) => list.changeView({ personId })}
+              options={[
+                { value: null, label: 'Todos' },
+                { value: me.id, label: 'Míos' },
+                { value: partner.id, label: `De ${people[1].name}` },
+              ]}
+              value={list.view.personId}
+            />
+          ) : null}
         </View>
-      ) : null}
+        <IconButton
+          android="tune"
+          ios="slider.horizontal.3"
+          isActive={list.activeOptions > 0}
+          isExpanded={showOptions}
+          label={['Ordenar y filtrar', list.activeOptions && `${list.activeOptions} activos`]
+            .filter(Boolean)
+            .join(', ')}
+          onPress={() => {
+            setShowOptions(!showOptions);
+            // The options open at the top of the list.
+            scroll.current?.getScrollResponder()?.scrollTo({ y: 0 });
+          }}
+        />
+      </View>
       <SectionList
+        ref={scroll}
         // NativeWind has no classes for SectionList.
         contentContainerStyle={{ paddingBottom: 16 }}
         initialNumToRender={20}
@@ -65,21 +84,38 @@ export function TodoList({ coupleId, me, partner }: Readonly<Props>) {
             isUnavailable={list.isUnavailable}
           />
         }
+        ListHeaderComponent={
+          showOptions ? (
+            <ViewOptions
+              onChange={list.changeView}
+              onReset={list.activeOptions ? list.resetView : null}
+              tags={list.tags}
+              view={list.view}
+            />
+          ) : undefined
+        }
         renderItem={({ item }) => (
-          <SwipeToDelete onDelete={() => confirmRemove(item)}>
+          <SwipeToDelete onDelete={() => confirmDeleteTodo(item.title, () => list.remove(item.id))}>
             <CheckRow
-              accessibilityDetail={item.people.map(({ name }) => name).join(' y ')}
+              accessibilityDetail={[
+                `Prioridad ${PRIORITY_LABELS[item.priority].toLowerCase()}`,
+                item.people.map(({ name }) => name).join(' y '),
+              ].join(', ')}
               checked={item.done}
               note={item.note}
-              onRemove={() => confirmRemove(item)}
+              onRemove={() => confirmDeleteTodo(item.title, () => list.remove(item.id))}
+              onOpen={() => onOpen(item.id)}
               onToggle={() => list.setDone(item.id, !item.done)}
               title={item.title}
               trailing={
-                <View className="flex-row -space-x-1">
-                  {item.people.map(({ id, name }) => (
-                    <Avatar isMe={id === me.id} key={id} name={name} />
-                  ))}
-                </View>
+                <>
+                  <PriorityFlag priority={item.priority} />
+                  <View className="flex-row -space-x-1">
+                    {item.people.map(({ id, name }) => (
+                      <Avatar isMe={id === me.id} key={id} name={name} />
+                    ))}
+                  </View>
+                </>
               }
             />
           </SwipeToDelete>
@@ -98,11 +134,6 @@ export function TodoList({ coupleId, me, partner }: Readonly<Props>) {
         stickySectionHeadersEnabled={false}
         style={{ flex: 1 }}
       />
-      <View className="px-5">
-        <FormError
-          message={list.hasFailed ? 'No se pudo guardar el cambio. Inténtalo de nuevo' : null}
-        />
-      </View>
       <AddTodoBar onAdd={list.add} people={people} today={list.today} />
     </KeyboardAvoidingView>
   );

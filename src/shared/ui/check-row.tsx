@@ -15,10 +15,12 @@ type Props = {
   onToggle: () => void;
   /** The "Eliminar" action of the screen reader. */
   onRemove: () => void;
+  /** Opens the detail, from anywhere but the checkbox. */
+  onOpen: () => void;
   trailing?: ReactNode;
 };
 
-/** Row of a list of things to check off. Only the checkbox reacts to touches. */
+/** Row of a list of things to check off. Only the checkbox checks it. */
 export function CheckRow({
   title,
   note,
@@ -26,6 +28,7 @@ export function CheckRow({
   checked,
   onToggle,
   onRemove,
+  onOpen,
   trailing,
 }: Readonly<Props>) {
   const { onPrimary } = useTheme();
@@ -56,23 +59,24 @@ export function CheckRow({
           ) : null}
         </View>
       </Pressable>
-      {/* The checkbox already reads the texts, so screen readers skip them here. */}
-      <View className="mr-3 flex-1">
-        <AppText
-          accessible={false}
-          className={checked ? 'line-through' : ''}
-          importantForAccessibility="no"
-          tone={checked ? 'muted' : 'default'}
-        >
-          {title}
-        </AppText>
-        {note ? (
-          <AppText accessible={false} importantForAccessibility="no" tone="muted" variant="caption">
-            {note}
+      <Pressable
+        accessibilityLabel={`Abrir ${title}`}
+        accessibilityRole="button"
+        className="min-h-[48px] flex-1 flex-row items-center gap-2.5 active:opacity-70"
+        onPress={onOpen}
+      >
+        <View className="flex-1">
+          <AppText className={checked ? 'line-through' : ''} tone={checked ? 'muted' : 'default'}>
+            {title}
           </AppText>
-        ) : null}
-      </View>
-      {trailing}
+          {note ? (
+            <AppText tone="muted" variant="caption">
+              {note}
+            </AppText>
+          ) : null}
+        </View>
+        {trailing}
+      </Pressable>
     </View>
   );
 }

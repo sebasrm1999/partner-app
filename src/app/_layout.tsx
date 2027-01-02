@@ -5,7 +5,7 @@ import { NavigationBar } from 'expo-navigation-bar';
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
-import { useColorScheme } from 'react-native';
+import { Platform, useColorScheme } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { KeyboardProvider } from 'react-native-keyboard-controller';
 
@@ -28,6 +28,11 @@ const navigationThemes = {
   dark: { ...DarkTheme, colors: { ...DarkTheme.colors, background: Colors.dark.background } },
 };
 
+// Opening a screen over the tabs unmounts their Android view, and they blink when it comes
+// back. They stay mounted under a transparent screen (ours are opaque, so nothing shows).
+// Only on Android: on iOS it would disable the swipe to go back.
+const overTabs = Platform.OS === 'android' ? ({ presentation: 'transparentModal' } as const) : {};
+
 /**
  * Which screens exist depends on the session and the couple. When the current one
  * stops existing (the partner joins, the user signs out), `redirectTo` opens instead.
@@ -48,6 +53,8 @@ function RootNavigator() {
           {/* A new user starts by inviting; the tabs open once there is a code to wait for. */}
           <Stack.Protected guard={couple.status !== 'none'} redirectTo="invite">
             <Stack.Screen name="(tabs)" />
+            <Stack.Screen name="todo/[id]" options={overTabs} />
+            <Stack.Screen name="tags" options={overTabs} />
           </Stack.Protected>
           <Stack.Protected guard={couple.status !== 'linked'} redirectTo="(tabs)">
             <Stack.Screen name="invite" />

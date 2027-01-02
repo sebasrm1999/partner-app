@@ -1,4 +1,13 @@
-import { describeDue, dueOptions, filterTodos, groupTodos, type Todo } from './todo';
+import {
+  describeDate,
+  describeDue,
+  dueOptions,
+  filterTodos,
+  groupTodos,
+  type SortBy,
+  type Todo,
+  todoChanges,
+} from './todo';
 
 // A Tuesday.
 const TODAY = '2026-12-29';
@@ -9,13 +18,19 @@ const todo = (id: string, changes: Partial<Todo> = {}): Todo => ({
   assignees: ['ana'],
   dueDate: null,
   dueTime: null,
+  description: '',
+  priority: 'medium',
+  tagIds: [],
   done: false,
   createdAt: new Date(2026, 11, 1),
   ...changes,
 });
 
-const summary = (todos: Todo[]) =>
-  groupTodos(todos, TODAY).map(({ title, todos: items }) => [title, items.map(({ id }) => id)]);
+const summary = (todos: Todo[], sortBy: SortBy = 'due') =>
+  groupTodos(todos, TODAY, sortBy).map(({ title, todos: items }) => [
+    title,
+    items.map(({ id }) => id),
+  ]);
 
 describe('groupTodos', () => {
   it('groups by when they are due, without empty groups', () => {
@@ -77,19 +92,58 @@ describe('groupTodos', () => {
       ]),
     ).toEqual([['Hoy', ['morning', 'night', 'whenever']]]);
   });
+
+  it('by priority, sorts each one by date and leaves what is done for the end', () => {
+    expect(
+      summary(
+        [
+          todo('low', { priority: 'low' }),
+          todo('undated', { priority: 'high' }),
+          todo('soon', { priority: 'high', dueDate: TODAY }),
+          todo('done', { priority: 'high', dueDate: TODAY, done: true }),
+        ],
+        'priority',
+      ),
+    ).toEqual([
+      ['Prioridad alta', ['soon', 'undated']],
+      ['Prioridad baja', ['low']],
+      ['Hechos', ['done']],
+    ]);
+  });
+
+  it('by newest, starts with the last one added', () => {
+    expect(
+      summary(
+        [
+          todo('old', { createdAt: new Date(2026, 11, 1) }),
+          todo('new', { createdAt: new Date(2026, 11, 2) }),
+          todo('done', { createdAt: new Date(2026, 11, 3), done: true }),
+        ],
+        'newest',
+      ),
+    ).toEqual([
+      ['Por hacer', ['new', 'old']],
+      ['Hechos', ['done']],
+    ]);
+  });
 });
 
 describe('filterTodos', () => {
   const todos = [
-    todo('mine'),
-    todo('theirs', { assignees: ['beto'] }),
-    todo('both', { assignees: ['ana', 'beto'] }),
+    todo('mine', { priority: 'high', tagIds: ['home'] }),
+    todo('theirs', { assignees: ['beto'], tagIds: ['home', 'car'] }),
+    todo('both', { assignees: ['ana', 'beto'], priority: 'high' }),
   ];
+  const none = { personId: null, priority: null, tagId: null };
 
-  it('shows everything without a person, and the shared ones to both', () => {
-    expect(filterTodos(todos, null)).toHaveLength(3);
-    expect(filterTodos(todos, 'ana').map(({ id }) => id)).toEqual(['mine', 'both']);
-    expect(filterTodos(todos, 'beto').map(({ id }) => id)).toEqual(['theirs', 'both']);
+  it.each([
+    ['nothing', {}, ['mine', 'theirs', 'both']],
+    ['one person, with what is for both', { personId: 'ana' }, ['mine', 'both']],
+    ['the priority', { priority: 'high' as const }, ['mine', 'both']],
+    ['the tag', { tagId: 'home' }, ['mine', 'theirs']],
+    ['everything at once', { personId: 'beto', priority: 'high' as const }, ['both']],
+  ])('filters by %s', (_name, filter, ids) => {
+    expect(filterTodos(todos, { ...none, ...filter }).map(({ id }) => id)).toEqual(ids);
   });
 });
 
@@ -122,4 +176,28 @@ it('offers the next 7 days, or no date', () => {
     { value: '2027-01-04', label: 'Lunes' },
     { value: null, label: 'Sin fecha' },
   ]);
+});
+
+it.each([
+  [TODAY, 'Hoy'],
+  ['2026-12-30', 'Mañana'],
+  ['2026-12-28', '28 de diciembre'],
+  ['2027-01-20', '20 de enero de 2027'],
+])('names the day %p as %p', (date, text) => {
+  expect(describeDate(date, TODAY)).toBe(text);
+});
+
+describe('todoChanges', () => {
+  const saved = todo('1', { title: 'Cenar', dueDate: TODAY, tagIds: ['a'] });
+
+  it('has only what changed, so it does not undo what the partner edits meanwhile', () => {
+    expect(todoChanges(saved, { ...saved, title: 'Cenar fuera', tagIds: ['a', 'b'] })).toEqual({
+      title: 'Cenar fuera',
+      tagIds: ['a', 'b'],
+    });
+  });
+
+  it('is null without changes', () => {
+    expect(todoChanges(saved, { ...saved, tagIds: ['a'] })).toBeNull();
+  });
 });

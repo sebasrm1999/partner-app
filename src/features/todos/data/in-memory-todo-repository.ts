@@ -1,40 +1,71 @@
+import type { Tag } from '../domain/tag';
 import type { Todo } from '../domain/todo';
 import type { TodoRepository } from './todo-repository';
 
-/** Fake repository for tests. Both members use the same instance. */
-export function createInMemoryTodoRepository(): TodoRepository {
-  const store = new Map<string, Todo[]>();
+/** Keeps a list per couple and reports every change. */
+function createCollection<Item extends { id: string }>() {
+  const store = new Map<string, Item[]>();
   const listeners = new Set<() => void>();
-  let nextId = 1;
-
   const read = (coupleId: string) => store.get(coupleId) ?? [];
-  const save = (coupleId: string, todos: Todo[]) => {
-    store.set(coupleId, todos);
+  const save = (coupleId: string, items: Item[]) => {
+    store.set(coupleId, items);
     listeners.forEach((notify) => notify());
   };
 
   return {
-    onTodosChange(coupleId, onChange) {
+    listen(coupleId: string, onChange: (items: Item[]) => void) {
       const notify = () => onChange(read(coupleId));
       listeners.add(notify);
       notify();
-      return () => listeners.delete(notify);
+      return () => {
+        listeners.delete(notify);
+      };
     },
+    add: (coupleId: string, item: Item) => save(coupleId, [...read(coupleId), item]),
+    update: (coupleId: string, itemId: string, changes: Partial<Item>) =>
+      save(
+        coupleId,
+        read(coupleId).map((item) => (item.id === itemId ? { ...item, ...changes } : item)),
+      ),
+    remove: (coupleId: string, itemId: string) =>
+      save(
+        coupleId,
+        read(coupleId).filter(({ id }) => id !== itemId),
+      ),
+  };
+}
+
+/** Fake repository for tests. Both members use the same instance. */
+export function createInMemoryTodoRepository(): TodoRepository {
+  const todos = createCollection<Todo>();
+  const tags = createCollection<Tag>();
+  let nextId = 1;
+  const newId = () => `mem-${nextId++}`;
+
+  return {
+    onTodosChange: todos.listen,
     async add(coupleId, todo) {
-      const saved = { ...todo, id: `mem-${nextId++}`, done: false, createdAt: new Date() };
-      save(coupleId, [...read(coupleId), saved]);
+      todos.add(coupleId, {
+        ...todo,
+        id: newId(),
+        description: '',
+        priority: 'medium',
+        tagIds: [],
+        done: false,
+        createdAt: new Date(),
+      });
     },
-    async setDone(coupleId, todoId, done) {
-      save(
-        coupleId,
-        read(coupleId).map((todo) => (todo.id === todoId ? { ...todo, done } : todo)),
-      );
+    update: async (coupleId, todoId, changes) => todos.update(coupleId, todoId, changes),
+    setDone: async (coupleId, todoId, done) => todos.update(coupleId, todoId, { done }),
+    remove: async (coupleId, todoId) => todos.remove(coupleId, todoId),
+
+    onTagsChange: tags.listen,
+    addTag(coupleId, name) {
+      const id = newId();
+      tags.add(coupleId, { id, name });
+      return { id, saved: Promise.resolve() };
     },
-    async remove(coupleId, todoId) {
-      save(
-        coupleId,
-        read(coupleId).filter(({ id }) => id !== todoId),
-      );
-    },
+    renameTag: async (coupleId, tagId, name) => tags.update(coupleId, tagId, { name }),
+    removeTag: async (coupleId, tagId) => tags.remove(coupleId, tagId),
   };
 }
