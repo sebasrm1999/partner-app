@@ -10,9 +10,9 @@ import { PRIORITIES, PRIORITY_LABELS, type SortBy } from '../domain/todo';
 import type { TodoView } from '../hooks/use-todo-list';
 
 const SORTINGS: { value: SortBy; label: string }[] = [
-  { value: 'due', label: 'Fecha' },
+  { value: 'due', label: 'Vencimiento' },
   { value: 'priority', label: 'Prioridad' },
-  { value: 'newest', label: 'Más recientes' },
+  { value: 'newest', label: 'Recién agregados' },
 ];
 
 type Props = {
