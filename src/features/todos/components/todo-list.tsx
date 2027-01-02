@@ -5,18 +5,16 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BottomTabInset } from '@/shared/theme/theme';
 import { AppText } from '@/shared/ui/app-text';
-import { Avatar } from '@/shared/ui/avatar';
-import { CheckRow } from '@/shared/ui/check-row';
 import { Choices } from '@/shared/ui/choices';
 import { IconButton } from '@/shared/ui/icon-button';
-import { SwipeToDelete } from '@/shared/ui/swipe-to-delete';
+import { MonthCalendar } from '@/shared/ui/month-calendar';
 
 import { type Partner, peopleOf, type Person } from '../domain/person';
-import { PRIORITY_LABELS } from '../domain/todo';
 import { type TodoItem, useTodoList } from '../hooks/use-todo-list';
 import { AddTodoBar } from './add-todo-bar';
-import { alertNotSaved, confirmDeleteTodo } from './alerts';
-import { PriorityFlag } from './priority-flag';
+import { alertNotSaved } from './alerts';
+import { ModeSwitch } from './mode-switch';
+import { TodoRow } from './todo-row';
 import { ViewOptions } from './view-options';
 
 type Props = {
@@ -29,9 +27,16 @@ type Props = {
 export function TodoList({ coupleId, me, partner, onOpen }: Readonly<Props>) {
   const { bottom } = useSafeAreaInsets();
   const [showOptions, setShowOptions] = useState(false);
+  // Null follows the day that is picked.
+  const [month, setMonth] = useState<string | null>(null);
   const scroll = useRef<SectionList<TodoItem>>(null);
   const people = peopleOf(me, partner);
   const list = useTodoList(coupleId, people, alertNotSaved);
+  const isCalendar = list.mode === 'calendar';
+  const selectDay = (day: string) => {
+    list.setDay(day);
+    setMonth(null);
+  };
 
   return (
     <KeyboardAvoidingView
@@ -40,6 +45,10 @@ export function TodoList({ coupleId, me, partner, onOpen }: Readonly<Props>) {
       // On iOS the tab bar floats over the content. Android already leaves room for it.
       style={{ flex: 1, marginBottom: Platform.OS === 'ios' ? BottomTabInset + bottom : 0 }}
     >
+      <View className="flex-row items-center justify-between px-5 pb-4 pt-4">
+        <AppText variant="title">Pendientes</AppText>
+        <ModeSwitch mode={list.mode} onChange={list.setMode} />
+      </View>
       <View className="min-h-[52px] flex-row items-center gap-2 px-5 pb-2">
         <View className="flex-1">
           {partner ? (
@@ -76,7 +85,7 @@ export function TodoList({ coupleId, me, partner, onOpen }: Readonly<Props>) {
         contentContainerStyle={{ paddingBottom: 16 }}
         initialNumToRender={20}
         keyboardShouldPersistTaps="handled"
-        keyExtractor={({ id }) => id}
+        keyExtractor={({ key }) => key}
         ListEmptyComponent={
           <ListMessage
             isEmpty={list.isEmpty}
@@ -85,41 +94,43 @@ export function TodoList({ coupleId, me, partner, onOpen }: Readonly<Props>) {
           />
         }
         ListHeaderComponent={
-          showOptions ? (
-            <ViewOptions
-              onChange={list.changeView}
-              onReset={list.activeOptions ? list.resetView : null}
-              tags={list.tags}
-              view={list.view}
-            />
-          ) : undefined
+          <>
+            {showOptions ? (
+              <ViewOptions
+                canSort={!isCalendar}
+                onChange={list.changeView}
+                onReset={list.activeOptions ? list.resetView : null}
+                tags={list.tags}
+                view={list.view}
+              />
+            ) : null}
+            {isCalendar ? (
+              <MonthCalendar
+                countOf={list.countOn}
+                month={month ?? list.day.slice(0, 7)}
+                onChangeMonth={setMonth}
+                onSelect={selectDay}
+                selected={list.day}
+                today={list.today}
+              />
+            ) : null}
+          </>
         }
         renderItem={({ item }) => (
-          <SwipeToDelete onDelete={() => confirmDeleteTodo(item.title, () => list.remove(item.id))}>
-            <CheckRow
-              accessibilityDetail={[
-                `Prioridad ${PRIORITY_LABELS[item.priority].toLowerCase()}`,
-                item.people.map(({ name }) => name).join(' y '),
-              ].join(', ')}
-              checked={item.done}
-              note={item.note}
-              onRemove={() => confirmDeleteTodo(item.title, () => list.remove(item.id))}
-              onOpen={() => onOpen(item.id)}
-              onToggle={() => list.setDone(item.id, !item.done)}
-              title={item.title}
-              trailing={
-                <>
-                  <PriorityFlag priority={item.priority} />
-                  <View className="flex-row -space-x-1">
-                    {item.people.map(({ id, name }) => (
-                      <Avatar isMe={id === me.id} key={id} name={name} />
-                    ))}
-                  </View>
-                </>
-              }
-            />
-          </SwipeToDelete>
+          <TodoRow
+            item={item}
+            myId={me.id}
+            onOpen={() => onOpen(item.id)}
+            onRemove={() => list.remove(item.id)}
+          />
         )}
+        renderSectionFooter={({ section }) =>
+          section.data.length ? null : (
+            <AppText className="px-5 py-2" tone="muted" variant="label">
+              Nada para este día.
+            </AppText>
+          )
+        }
         renderSectionHeader={({ section }) => (
           <AppText
             accessibilityRole="header"
@@ -134,7 +145,12 @@ export function TodoList({ coupleId, me, partner, onOpen }: Readonly<Props>) {
         stickySectionHeadersEnabled={false}
         style={{ flex: 1 }}
       />
-      <AddTodoBar onAdd={list.add} people={people} today={list.today} />
+      <AddTodoBar
+        day={isCalendar ? list.day : list.today}
+        onAdd={list.add}
+        people={people}
+        today={list.today}
+      />
     </KeyboardAvoidingView>
   );
 }

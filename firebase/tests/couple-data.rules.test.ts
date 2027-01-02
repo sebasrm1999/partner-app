@@ -98,6 +98,8 @@ describe('expenses', () => {
   });
 });
 
+const WEEKLY = { every: 1, unit: 'week', from: '2026-12-29' };
+
 describe('todos', () => {
   const todo = {
     title: 'Pagar la luz',
@@ -135,6 +137,8 @@ describe('todos', () => {
       description: '',
       priority: 'medium',
       tagIds: [],
+      repeat: null,
+      nextId: null,
       createdAt: expect.any(Date),
     });
 
@@ -161,6 +165,40 @@ describe('todos', () => {
     stop();
   });
 
+  it('creates the next one of a repetition when done, and removes it when undone', async () => {
+    const db = dbAs(env, ANA);
+    const repository = createFirestoreTodoRepository(() => db);
+    const seen = jest.fn();
+    const stop = repository.onTodosChange(COUPLE, seen, jest.fn());
+    const repeat = { every: 1, unit: 'week', from: '2026-12-29' } as const;
+    const base = { title: 'Regar', assignees: [ANA], dueTime: null, repeat };
+    await repository.add(COUPLE, { ...base, dueDate: '2026-12-29' });
+    await waitUntil(() => seen.mock.lastCall?.[0].length === 1);
+    const { id } = seen.mock.lastCall?.[0][0];
+    const next = {
+      ...base,
+      id: `${id}_1`,
+      dueDate: '2027-01-05',
+      description: '',
+      priority: 'low' as const,
+      tagIds: [],
+    };
+
+    await repository.completeAndRepeat(COUPLE, id, next);
+    await waitUntil(() => seen.mock.lastCall?.[0].length === 2);
+    expect(seen.mock.lastCall?.[0]).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ id, done: true, nextId: next.id }),
+        expect.objectContaining({ ...next, done: false, nextId: null }),
+      ]),
+    );
+
+    await repository.reopenAndRemoveNext(COUPLE, id, next.id);
+    await waitUntil(() => seen.mock.lastCall?.[0].length === 1);
+    expect(seen.mock.lastCall?.[0][0]).toMatchObject({ id, done: false, nextId: null });
+    stop();
+  });
+
   it('rejects people outside the couple', async () => {
     await assertSucceeds(create(ANA));
     await assertFails(getDoc(ref(EVA)));
@@ -183,6 +221,10 @@ describe('todos', () => {
     ['an unknown priority', { priority: 'urgent' }],
     ['tags that are not a list', { tagIds: 'Casa' }],
     ['too many tags', { tagIds: Array.from({ length: 11 }, String) }],
+    ['a repetition without a date', { dueDate: null, dueTime: null, repeat: WEEKLY }],
+    ['a repetition every 0 weeks', { repeat: { ...WEEKLY, every: 0 } }],
+    ['a repetition with an unknown unit', { repeat: { ...WEEKLY, unit: 'century' } }],
+    ['a repetition with an unknown field', { repeat: { ...WEEKLY, hacked: true } }],
     ['a done that is not a boolean', { done: 'yes' }],
     ['a made-up creation date', { createdAt: hoursFromNow(-5) }],
     ['an unknown field', { hacked: true }],

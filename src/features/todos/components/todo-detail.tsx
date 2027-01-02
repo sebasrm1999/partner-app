@@ -13,6 +13,7 @@ import { PickerRow } from '@/shared/ui/picker-row';
 import { type Partner, peopleOf, type Person } from '../domain/person';
 import {
   describeDate,
+  keepsRepeating,
   MAX_DESCRIPTION_LENGTH,
   MAX_TITLE_LENGTH,
   PRIORITIES,
@@ -24,6 +25,7 @@ import {
 import { useTags } from '../hooks/use-tags';
 import { useTodos } from '../hooks/use-todos';
 import { alertNotSaved, confirmDeleteTodo } from './alerts';
+import { RepeatRow } from './repeat-row';
 import { TagPicker } from './tag-picker';
 import { assigneesOf, WhoChoices, whoOf } from './who-choices';
 
@@ -53,7 +55,7 @@ export function TodoDetail({ todoId, back, onClose, ...rest }: Readonly<Props>) 
               ios="trash"
               label="Eliminar pendiente"
               onPress={() =>
-                confirmDeleteTodo(todo.title, () => {
+                confirmDeleteTodo(todo.title, keepsRepeating(todo), () => {
                   onClose();
                   remove(todo.id);
                 })
@@ -174,7 +176,13 @@ function TodoForm({ todo, coupleId, me, partner, onManageTags, onSave }: Readonl
             icon={{ ios: 'calendar', android: 'calendar_today' }}
             label="Fecha"
             mode="date"
-            onChange={(dueDate) => edit(dueDate ? { dueDate } : { dueDate, dueTime: null })}
+            onChange={(dueDate) =>
+              edit(
+                dueDate
+                  ? { dueDate, repeat: draft.repeat && { ...draft.repeat, from: dueDate } }
+                  : { dueDate, dueTime: null, repeat: null },
+              )
+            }
             text={draft.dueDate ? describeDate(draft.dueDate, today) : ''}
             value={draft.dueDate}
           />
@@ -188,6 +196,16 @@ function TodoForm({ todo, coupleId, me, partner, onManageTags, onSave }: Readonl
                 onChange={(dueTime) => edit({ dueTime })}
                 text={draft.dueTime ?? ''}
                 value={draft.dueTime}
+              />
+            </View>
+          ) : null}
+          {draft.dueDate ? (
+            <View className="border-t border-surface-selected">
+              <RepeatRow
+                dueDate={draft.dueDate}
+                onChange={(repeat) => edit({ repeat })}
+                today={today}
+                value={draft.repeat}
               />
             </View>
           ) : null}

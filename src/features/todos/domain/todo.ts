@@ -1,5 +1,7 @@
-import { addDays, differenceInCalendarDays, format, parseISO } from 'date-fns';
+import { differenceInCalendarDays, format, parseISO } from 'date-fns';
 import { es } from 'date-fns/locale';
+
+import { nextDueDate, type Repeat } from './repeat';
 
 export type Priority = 'low' | 'medium' | 'high';
 
@@ -25,20 +27,31 @@ export type Todo = {
   priority: Priority;
   /** Can include tags that no longer exist. */
   tagIds: string[];
+  /** Only with a date. Null when it happens once. */
+  repeat: Repeat | null;
+  /** The repetition created when this one was done. It may have been deleted. */
+  nextId: string | null;
   done: boolean;
   createdAt: Date;
 };
 
-export type NewTodo = Pick<Todo, 'title' | 'assignees' | 'dueDate' | 'dueTime'>;
+export type NewTodo = Pick<Todo, 'title' | 'assignees' | 'dueDate' | 'dueTime'> & {
+  repeat?: Repeat | null;
+};
 
 /** What the detail screen edits. */
-export type TodoDetails = NewTodo & Pick<Todo, 'description' | 'priority' | 'tagIds'>;
+export type TodoDetails = Omit<Todo, 'id' | 'nextId' | 'done' | 'createdAt'>;
+
+/** A repetition that is about to be created. */
+export type NextTodo = TodoDetails & { id: string };
 
 /** The security rules reject longer ones. */
 export const MAX_TITLE_LENGTH = 200;
 export const MAX_DESCRIPTION_LENGTH = 2000;
 
 const DAYS_IN_WEEK = 7;
+
+export const capitalize = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 
 const DONE = 'Hechos';
 
@@ -47,10 +60,7 @@ export type SortBy = 'due' | 'priority' | 'newest';
 const daysUntil = (dueDate: string, today: string) =>
   differenceInCalendarDays(parseISO(dueDate), parseISO(today));
 
-function weekday(date: string): string {
-  const name = format(parseISO(date), 'EEEE', { locale: es });
-  return name.charAt(0).toUpperCase() + name.slice(1);
-}
+const weekday = (date: string) => capitalize(format(parseISO(date), 'EEEE', { locale: es }));
 
 function dueGroupOf({ dueDate, done }: Todo, today: string): string {
   const days = dueDate ? daysUntil(dueDate, today) : null;
@@ -72,7 +82,7 @@ function dueGroupOf({ dueDate, done }: Todo, today: string): string {
 /** Within a day, the ones without a time go last. */
 const dueKey = ({ dueDate, dueTime }: Todo) => `${dueDate ?? ''} ${dueTime ?? '99:99'}`;
 
-const byDueAndAge = (a: Todo, b: Todo) =>
+export const byDueAndAge = (a: Todo, b: Todo) =>
   dueKey(a).localeCompare(dueKey(b)) || a.createdAt.getTime() - b.createdAt.getTime();
 
 function byDueWithDatesFirst(a: Todo, b: Todo) {
@@ -160,14 +170,6 @@ function describeDay(dueDate: string, today: string): string {
   return days < DAYS_IN_WEEK ? weekday(dueDate) : longDate;
 }
 
-export function dueOptions(today: string): { value: string | null; label: string }[] {
-  const days = Array.from({ length: DAYS_IN_WEEK }, (_, index) => {
-    const value = format(addDays(parseISO(today), index), 'yyyy-MM-dd');
-    return { value, label: ['Hoy', 'Mañana'][index] ?? weekday(value) };
-  });
-  return [...days, { value: null, label: 'Sin fecha' }];
-}
-
 /** Name of a day, for example in the date field. */
 export function describeDate(date: string, today: string): string {
   const days = daysUntil(date, today);
@@ -190,7 +192,35 @@ export function todoChanges(saved: TodoDetails, edited: TodoDetails): Partial<To
     'dueTime',
     'priority',
     'tagIds',
+    'repeat',
   ] as const;
-  const changed = keys.filter((key) => String(saved[key]) !== String(edited[key]));
+  const changed = keys.filter((key) => JSON.stringify(saved[key]) !== JSON.stringify(edited[key]));
   return changed.length ? Object.fromEntries(changed.map((key) => [key, edited[key]])) : null;
 }
+
+/**
+ * The repetition to create when this one is done. Its id is this one's plus a count, so
+ * it is the same one if both mark it as done at the same time.
+ */
+export function nextTodo(todo: Todo, today: string): NextTodo | null {
+  if (!todo.repeat || !todo.dueDate || todo.nextId) {
+    return null;
+  }
+  const dueDate = nextDueDate(todo.dueDate, todo.repeat, today);
+  const [firstId, count = '0'] = todo.id.split('_');
+  const { title, assignees, dueTime, description, priority, tagIds, repeat } = todo;
+  return {
+    id: `${firstId}_${Number(count) + 1}`,
+    title,
+    assignees,
+    dueDate,
+    dueTime,
+    description,
+    priority,
+    tagIds,
+    repeat,
+  };
+}
+
+/** False for the ones already done that have a next one: that one goes on repeating. */
+export const keepsRepeating = ({ repeat, nextId }: Todo) => Boolean(repeat && !nextId);

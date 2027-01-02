@@ -12,9 +12,10 @@ type Props = {
   /** Read after the title and the note. */
   accessibilityDetail?: string;
   checked: boolean;
-  onToggle: () => void;
+  /** Without it, the checkbox is disabled. */
+  onToggle?: () => void;
   /** The "Eliminar" action of the screen reader. */
-  onRemove: () => void;
+  onRemove?: () => void;
   /** Opens the detail, from anywhere but the checkbox. */
   onOpen: () => void;
   trailing?: ReactNode;
@@ -35,20 +36,21 @@ export function CheckRow({
   return (
     <View className="min-h-[56px] flex-row items-center bg-background py-1 pl-2 pr-5">
       <Pressable
-        accessibilityActions={[{ name: 'delete', label: 'Eliminar' }]}
+        accessibilityActions={onRemove ? [{ name: 'delete', label: 'Eliminar' }] : []}
         accessibilityLabel={[title, note, accessibilityDetail].filter(Boolean).join(', ')}
         accessibilityRole="checkbox"
-        accessibilityState={{ checked }}
+        accessibilityState={{ checked, disabled: !onToggle }}
         className="h-12 w-[50px] items-center justify-center active:opacity-70"
+        disabled={!onToggle}
         onAccessibilityAction={({ nativeEvent }) => {
           if (nativeEvent.actionName === 'delete') {
-            onRemove();
+            onRemove?.();
           }
         }}
         onPress={onToggle}
       >
         <View
-          className={`h-[26px] w-[26px] items-center justify-center rounded-[9px] border-2 ${checked ? 'border-accent bg-accent' : 'border-border'}`}
+          className={`h-[26px] w-[26px] items-center justify-center rounded-[9px] border-2 ${onToggle ? '' : 'border-dashed opacity-60'} ${checked ? 'border-accent bg-accent' : 'border-border'}`}
         >
           {checked ? (
             <SymbolView

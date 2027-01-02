@@ -29,7 +29,7 @@ export function Choices<Value extends string | null>({
         accessibilityLabel={option.label}
         accessibilityRole="radio"
         accessibilityState={{ checked: isSelected }}
-        className={`h-11 items-center justify-center rounded-2xl px-4 active:opacity-70 ${isChips ? '' : 'flex-1'} ${isSelected ? 'bg-primary' : background}`}
+        className={`h-11 items-center justify-center rounded-2xl active:opacity-70 ${isChips ? 'px-4' : 'flex-1 px-1'} ${isSelected ? 'bg-primary' : background}`}
         key={option.value ?? ''}
         onPress={() => onChange(option.value)}
       >

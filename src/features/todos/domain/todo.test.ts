@@ -1,9 +1,9 @@
 import {
   describeDate,
   describeDue,
-  dueOptions,
   filterTodos,
   groupTodos,
+  nextTodo,
   type SortBy,
   type Todo,
   todoChanges,
@@ -21,6 +21,8 @@ const todo = (id: string, changes: Partial<Todo> = {}): Todo => ({
   description: '',
   priority: 'medium',
   tagIds: [],
+  repeat: null,
+  nextId: null,
   done: false,
   createdAt: new Date(2026, 11, 1),
   ...changes,
@@ -165,19 +167,6 @@ describe('describeDue', () => {
   });
 });
 
-it('offers the next 7 days, or no date', () => {
-  expect(dueOptions(TODAY)).toEqual([
-    { value: TODAY, label: 'Hoy' },
-    { value: '2026-12-30', label: 'Mañana' },
-    { value: '2026-12-31', label: 'Jueves' },
-    { value: '2027-01-01', label: 'Viernes' },
-    { value: '2027-01-02', label: 'Sábado' },
-    { value: '2027-01-03', label: 'Domingo' },
-    { value: '2027-01-04', label: 'Lunes' },
-    { value: null, label: 'Sin fecha' },
-  ]);
-});
-
 it.each([
   [TODAY, 'Hoy'],
   ['2026-12-30', 'Mañana'],
@@ -200,4 +189,34 @@ describe('todoChanges', () => {
   it('is null without changes', () => {
     expect(todoChanges(saved, { ...saved, tagIds: ['a'] })).toBeNull();
   });
+});
+
+describe('nextTodo', () => {
+  const weekly = { every: 1, unit: 'week', from: '2026-12-28' } as const;
+  const saved = todo('plants', { dueDate: '2026-12-28', dueTime: '19:00', repeat: weekly });
+
+  it('is the same one on its next date', () => {
+    expect(nextTodo(saved, TODAY)).toMatchObject({
+      id: 'plants_1',
+      title: 'plants',
+      dueDate: '2027-01-04',
+      dueTime: '19:00',
+      repeat: weekly,
+    });
+  });
+
+  it('does not make the id longer each time', () => {
+    expect(nextTodo({ ...saved, id: 'plants_9' }, TODAY)?.id).toBe('plants_10');
+  });
+
+  it('is null without a repetition, or when it was already created', () => {
+    expect(nextTodo({ ...saved, repeat: null }, TODAY)).toBeNull();
+    expect(nextTodo({ ...saved, nextId: 'plants_1' }, TODAY)).toBeNull();
+  });
+});
+
+it('notices a change in the repetition', () => {
+  const saved = todo('1', { dueDate: TODAY, repeat: { every: 1, unit: 'week', from: TODAY } });
+  const repeat = { every: 2, unit: 'week', from: TODAY } as const;
+  expect(todoChanges(saved, { ...saved, repeat })).toEqual({ repeat });
 });
