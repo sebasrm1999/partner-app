@@ -2,7 +2,7 @@
 
 Pendientes de la pareja, en tiempo real. Sigue la estructura de `src/features/budget/` y las reglas de `ARCHITECTURE.md`.
 
-- `domain/todo.ts` agrupa por fecha, filtra por persona y describe cuándo vence cada uno.
+- `domain/todo.ts` agrupa por fecha, ordena, filtra y describe cuándo vence cada uno.
 - `useTodos` escucha y guarda; `useTodoList` (ViewModel) prepara lo que pinta `TodoList`.
 - La pantalla le pasa quién eres y quién es tu pareja: `todos` no importa `auth` ni `couple`.
 
@@ -15,4 +15,6 @@ Pendientes de la pareja, en tiempo real. Sigue la estructura de `src/features/bu
 - **Lo hecho de días pasados se junta al final**, en "Hechos". Se borra deslizando a la izquierda, con confirmación.
 - **El detalle guarda solo lo que cambiaste**, para no deshacer lo que tu pareja edite mientras tanto.
 - **Las etiquetas son de la pareja y viven aparte** (`tags`). El pendiente guarda su id: al cambiarle el nombre se actualiza en todos, y al borrarla deja de verse sin tocar los pendientes.
+- **Solo en la fecha, lo hecho hoy se queda en su lugar.** Al ordenar por prioridad o por más recientes, lo hecho pasa al final.
+- **El orden y los filtros no se guardan:** son de cada quien y vuelven al inicio al cerrar la app.
 - **Límite conocido:** si alguien crea pendientes solo y después se une con el código de su pareja, esos pendientes se quedan en su pareja anterior y ya no los ve.

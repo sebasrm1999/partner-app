@@ -15,7 +15,8 @@ import {
   describeDate,
   MAX_DESCRIPTION_LENGTH,
   MAX_TITLE_LENGTH,
-  type Priority,
+  PRIORITIES,
+  PRIORITY_LABELS,
   type Todo,
   todoChanges,
   type TodoDetails,
@@ -25,12 +26,6 @@ import { useTodos } from '../hooks/use-todos';
 import { alertNotSaved, confirmDeleteTodo } from './alerts';
 import { TagPicker } from './tag-picker';
 import { assigneesOf, WhoChoices, whoOf } from './who-choices';
-
-const PRIORITIES: { value: Priority; label: string }[] = [
-  { value: 'low', label: 'Baja' },
-  { value: 'medium', label: 'Media' },
-  { value: 'high', label: 'Alta' },
-];
 
 type Props = {
   coupleId: string;
@@ -202,7 +197,9 @@ function TodoForm({ todo, coupleId, me, partner, onManageTags, onSave }: Readonl
           <Choices
             label="Prioridad"
             onChange={(priority) => edit({ priority })}
-            options={PRIORITIES}
+            options={[...PRIORITIES]
+              .reverse()
+              .map((value) => ({ value, label: PRIORITY_LABELS[value] }))}
             value={draft.priority}
           />
         </View>

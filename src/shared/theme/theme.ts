@@ -17,6 +17,9 @@ export const Colors = {
     textSecondary: rgb(palette.light['text-muted']),
     primaryStrong: rgb(palette.light['primary-strong']),
     onPrimary: rgb(palette.light['on-primary']),
+    priorityHigh: rgb(palette.light['priority-high']),
+    priorityMedium: rgb(palette.light['priority-medium']),
+    priorityLow: rgb(palette.light['priority-low']),
   },
   dark: {
     text: rgb(palette.dark.text),
@@ -26,6 +29,9 @@ export const Colors = {
     textSecondary: rgb(palette.dark['text-muted']),
     primaryStrong: rgb(palette.dark['primary-strong']),
     onPrimary: rgb(palette.dark['on-primary']),
+    priorityHigh: rgb(palette.dark['priority-high']),
+    priorityMedium: rgb(palette.dark['priority-medium']),
+    priorityLow: rgb(palette.dark['priority-low']),
   },
 } as const;
 

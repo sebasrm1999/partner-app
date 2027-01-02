@@ -17,6 +17,9 @@ const palette = {
     danger: '239 138 138',
     'on-primary': '51 44 58', // text on pastel fills
     border: '147 136 156', // outline of fields and checkboxes
+    'priority-high': '204 51 63', // red
+    'priority-medium': '184 104 8', // amber
+    'priority-low': '44 116 179', // blue
   },
   dark: {
     background: '30 27 36',
@@ -32,6 +35,9 @@ const palette = {
     danger: '230 122 122',
     'on-primary': '30 27 36',
     border: '133 122 147',
+    'priority-high': '248 113 120',
+    'priority-medium': '245 185 66',
+    'priority-low': '122 180 245',
   },
 };
 
