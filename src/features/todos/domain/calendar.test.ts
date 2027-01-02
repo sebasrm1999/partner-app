@@ -13,6 +13,7 @@ const todo = (id: string, changes: Partial<Todo> = {}): Todo => ({
   priority: 'medium',
   tagIds: [],
   repeat: null,
+  remind: false,
   nextId: null,
   done: false,
   createdAt: new Date(2026, 11, 1),

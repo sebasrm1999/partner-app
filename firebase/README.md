@@ -15,7 +15,8 @@ couples/{coupleId}
   budgets/{id}
   todos/{id}                    # title, assignees (uids), dueDate (YYYY-MM-DD o null), dueTime (HH:mm o null), description,
                                 # priority (low, medium, high), tagIds, done, createdAt,
-                                # repeat (every, unit, from) o null, nextId (la repetición que creó) o null
+                                # repeat (every, unit, from) o null, remind,
+                                # nextId (la repetición que creó) o null
   tags/{id}                     # name: etiquetas de los pendientes
   shoppingItems/{id}
   meals/{id}                    # menú semanal

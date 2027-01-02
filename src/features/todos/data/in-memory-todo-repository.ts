@@ -47,6 +47,7 @@ export function createInMemoryTodoRepository(): TodoRepository {
     async add(coupleId, todo) {
       todos.add(coupleId, {
         repeat: null,
+        remind: false,
         nextId: null,
         ...todo,
         id: newId(),
